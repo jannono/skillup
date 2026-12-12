@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skill demand insights · SkillUp</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=11">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <h1>Skill demand insights</h1>
+    <p class="subtitle">Which skills entry-level employers ask for, by job family. For career counsellors
+      advising students and policymakers planning training programmes.</p>
+
+    <div class="card">
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:2"><label>Job families (none ticked = all)</label><div class="checks" id="families"></div></div>
+        <div><label for="column">Skill source</label>
+          <select id="column"><option value="skills_enriched">Keywords + Description</option>
+            <option value="skills_keywords">Keywords field only</option></select>
+          <label for="topn">Skills to show</label>
+          <input id="topn" type="number" min="5" max="60" value="20"></div>
+      </div>
+      <div class="actions"><button class="btn primary" id="apply">Apply filters</button>
+        <button class="btn" id="download">Download skill demand CSV</button></div>
+    </div>
+
+    <div class="grid kpis" id="kpis" style="margin-top:16px"></div>
+
+    <div class="grid two">
+      <div class="card"><h2>Most demanded skills</h2><div class="chart-box tall"><canvas id="skills"></canvas></div></div>
+      <div class="card"><h2>Postings by job family</h2><div class="chart-box tall"><canvas id="fams"></canvas></div></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Skill demand by job family</h2>
+      <p class="small muted">Share of each family's postings asking for the skill (largest 8 families, top 15 skills).</p>
+      <div class="table-wrap" id="heatmap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Explore a skill</h2>
+        <select id="skill" style="max-width:280px"></select></div>
+      <p id="skill-summary"></p>
+      <div class="grid two">
+        <div><h3>Often required together with it</h3><div class="table-wrap" id="co"></div></div>
+        <div><h3>Occupations asking for it</h3><div class="table-wrap" id="occ"></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+const $ = id => document.getElementById(id);
+let lastDemand = null;
+
+const filters = () => ({
+  families: [...document.querySelectorAll("#families input:checked")].map(i => i.value),
+  column: $("column").value,
+});
+
+async function refresh() {
+  const f = filters();
+  const [d, heat] = await Promise.all([
+    api(`/api/insights/demand?${qs({ ...f, top_n: Number($("topn").value) || 20 })}`),
+    api(`/api/insights/heatmap?${qs(f)}`),
+  ]);
+  lastDemand = d;
+  const kpi = (l, v) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div></div>`;
+  $("kpis").innerHTML = kpi("Entry-level postings", d.postings.toLocaleString()) + kpi("Distinct skills", d.distinct_skills)
+    + kpi("Avg. skills per posting", d.mean_skills) + kpi("Job families", d.families);
+  hbar("skills", d.top_skills.map(s => s.skill), d.top_skills.map(s => s.share_of_postings), { format: pct });
+  hbar("fams", d.postings_by_family.map(x => x.family), d.postings_by_family.map(x => x.postings),
+       { color: PALETTE[1], format: v => `${v} postings` });
+  renderHeatmap(heat);
+  $("skill").innerHTML = d.top_skills.map(s => `<option>${esc(s.skill)}</option>`).join("");
+  if (d.top_skills.length) explore(d.top_skills[0].skill);
+}
+
+function renderHeatmap(rows) {
+  if (!rows.length) { $("heatmap").innerHTML = '<div class="empty">Not enough data.</div>'; return; }
+  const fams = [...new Set(rows.map(r => r.onet_family))];
+  const skills = [...new Set(rows.map(r => r.skill))];
+  const max = Math.max(...rows.map(r => r.share)) || 1;
+  const val = Object.fromEntries(rows.map(r => [`${r.onet_family}|${r.skill}`, r.share]));
+  $("heatmap").innerHTML = `<table class="heatmap"><thead><tr><th></th>${skills.map(s => `<th class="colh">${esc(s)}</th>`).join("")}</tr></thead>
+    <tbody>${fams.map(f => `<tr><th class="rowh">${esc(f)}</th>${skills.map(s => {
+      const v = val[`${f}|${s}`] || 0, a = v / max;
+      return `<td title="${esc(f)} · ${esc(s)}: ${pct(v)}" style="background:rgba(63,85,168,${(0.08 + a * 0.85).toFixed(2)});color:${a > .55 ? "#fff" : "inherit"}">${Math.round(v * 100)}</td>`;
+    }).join("")}</tr>`).join("")}</tbody></table>
+    <p class="small muted">Cell value = % of that family's postings.</p>`;
+}
+
+async function explore(skill) {
+  $("skill").value = skill;
+  const d = await api(`/api/insights/skill?${qs({ skill, ...filters() })}`);
+  $("skill-summary").innerHTML = `<b>${esc(d.skill)}</b> is requested in <b>${d.postings.toLocaleString()}</b> postings
+    (<b>${pct(d.share_of_postings)}</b> of the selection).`;
+  $("co").innerHTML = `<table><thead><tr><th>Skill</th><th class="num">Postings</th><th>Share of these postings</th></tr></thead><tbody>
+    ${d.co_occurring.map(c => `<tr><td>${esc(c.skill)}</td><td class="num">${c.postings}</td>
+      <td>${scoreBar(c.share_with_skill)}</td></tr>`).join("")}</tbody></table>`;
+  $("occ").innerHTML = `<table><thead><tr><th>Occupation (O*NET)</th><th class="num">Postings</th></tr></thead><tbody>
+    ${d.occupations.map(o => `<tr><td>${esc(o.occupation)}</td><td class="num">${o.postings}</td></tr>`).join("")}</tbody></table>`;
+}
+
+$("skill").onchange = e => explore(e.target.value);
+$("apply").onclick = refresh;
+$("download").onclick = async () => {
+  const d = await api(`/api/insights/demand?${qs({ ...filters(), top_n: 200 })}`);
+  const csv = "skill,postings,share_of_postings\n" +
+    d.top_skills.map(s => `"${s.skill.replace(/"/g, '""')}",${s.postings},${s.share_of_postings}`).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "skill_demand.csv"; a.click();
+};
+
+(async () => {
+  const meta = await api("/api/meta");
+  $("families").innerHTML = meta.families.map(f =>
+    `<label><input type="checkbox" value="${esc(f)}">${esc(f)}</label>`).join("");
+  refresh();
+})();
+</script>
+</body>
+</html>

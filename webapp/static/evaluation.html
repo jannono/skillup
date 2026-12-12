@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model evaluation · SkillUp</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=11">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <div class="card-head">
+      <div><h1>Model evaluation</h1>
+        <p class="subtitle" style="margin:0">Ranking quality of the three techniques on the test graduate profiles,
+          plus the data preparation behind them.</p></div>
+      <div><label for="k" style="margin-top:0">K (recommendations evaluated)</label>
+        <select id="k"><option>3</option><option selected>5</option><option>10</option></select></div>
+    </div>
+    <div style="height:12px"></div>
+    <div id="banner"></div>
+
+    <div class="grid two">
+      <div class="card"><h2>Precision, Recall and F1</h2><div class="chart-box"><canvas id="metrics"></canvas></div></div>
+      <div class="card"><h2>Summary</h2><div class="table-wrap" id="summary"></div>
+        <h2 style="margin-top:18px">Technique characteristics</h2><div class="table-wrap" id="stats"></div></div>
+    </div>
+
+    <div class="card" style="margin-top:16px"><h2>F1 per test profile</h2><div class="table-wrap" id="per-profile"></div></div>
+
+    <div class="card">
+      <h2>Data preparation</h2>
+      <div class="chart-box"><canvas id="prep"></canvas></div>
+      <div class="table-wrap" id="prep-table" style="margin-top:12px"></div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+const $ = id => document.getElementById(id);
+const heat = v => `background:rgba(63,85,168,${(0.06 + v * 0.8).toFixed(2)});color:${v > .55 ? "#fff" : "inherit"}`;
+
+async function load() {
+  const k = Number($("k").value);
+  const d = await api(`/api/evaluation?k=${k}`);
+  $("banner").innerHTML = d.proxy
+    ? `<div class="banner warn"><b>Proxy results.</b> ${d.labelled} of ${d.total} pooled postings are labelled; the rest
+        use the O*NET-family hint. <a href="/labelling">Finish labelling →</a></div>`
+    : `<div class="banner info">Results use your ${d.total} manual relevance labels.</div>`;
+
+  const metrics = [`precision@${k}`, `recall@${k}`, `f1@${k}`];
+  chart("metrics", {
+    type: "bar",
+    data: { labels: metrics, datasets: d.summary.map((s, i) => ({
+      label: s.technique, data: metrics.map(m => s[m]), backgroundColor: PALETTE[i], borderRadius: 4 })) },
+    options: { scales: { y: { min: 0, max: 1 } }, plugins: { legend: { position: "bottom" } } },
+  });
+  $("summary").innerHTML = `<table><thead><tr><th>Technique</th>${metrics.map(m => `<th class="num">${m}</th>`).join("")}</tr></thead>
+    <tbody>${d.summary.map(s => `<tr><td>${esc(s.technique)}</td>${metrics.map(m =>
+      `<td class="num">${s[m].toFixed(3)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  $("stats").innerHTML = `<table><thead><tr><th>Technique</th><th class="num">Vocabulary</th>
+    <th class="num">Skills / posting</th><th class="num">One-skill postings</th></tr></thead>
+    <tbody>${d.technique_stats.map(s => `<tr><td>${esc(s.technique)}</td><td class="num">${s.vocabulary}</td>
+      <td class="num">${s.mean_skills}</td><td class="num">${pct(s.single_skill_share)}</td></tr>`).join("")}</tbody></table>`;
+
+  const techs = d.summary.map(s => s.technique);
+  const byProfile = {};
+  d.per_profile.forEach(r => { (byProfile[r.profile_id] ??= {})[r.technique] = r[`f1@${k}`]; });
+  $("per-profile").innerHTML = `<table><thead><tr><th>Profile</th>${techs.map(t => `<th class="num">${esc(t)}</th>`).join("")}</tr></thead>
+    <tbody>${Object.entries(byProfile).map(([p, row]) => `<tr><td>${esc(p)}</td>${techs.map(t =>
+      `<td class="num" style="${heat(row[t])}">${row[t].toFixed(3)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+
+  const steps = d.preprocessing.filter(s => s.step !== "Final matching pool");
+  hbar("prep", steps.map(s => s.step), steps.map(s => s.rows_after), { color: PALETTE[5], format: v => `${v} postings` });
+  $("prep-table").innerHTML = `<table><thead><tr><th>Step</th><th class="num">Before</th><th class="num">After</th>
+    <th class="num">Removed</th><th>Note</th></tr></thead><tbody>${d.preprocessing.map(s => `<tr><td>${esc(s.step)}</td>
+    <td class="num">${s.rows_before}</td><td class="num">${s.rows_after}</td><td class="num">${s.rows_removed}</td>
+    <td class="small muted">${esc(s.note)}</td></tr>`).join("")}</tbody></table>`;
+}
+$("k").onchange = load;
+load();
+</script>
+</body>
+</html>

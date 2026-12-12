@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relevance labelling · SkillUp</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=11">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <h1>Relevance labelling</h1>
+    <p class="subtitle">Judge whether each pooled posting suits the test graduate profile. These labels are the
+      ground truth for Precision, Recall and F1 on the evaluation page.</p>
+
+    <div class="card">
+      <div class="card-head"><h2>Overall progress</h2>
+        <button class="btn" id="export">Export labels to judgments.csv</button></div>
+      <div class="progress"><span id="bar" style="width:0"></span></div>
+      <p class="small muted" id="progress-text"></p>
+    </div>
+
+    <div class="grid side" style="margin-top:16px">
+      <div class="card">
+        <h2>Test profiles</h2>
+        <div class="profile-list" id="profiles"></div>
+      </div>
+      <div>
+        <div class="card" id="profile-head"></div>
+        <div class="card">
+          <div class="card-head"><h2>Pooled postings</h2>
+            <select id="status" style="max-width:200px">
+              <option value="all">All</option><option value="unlabelled">Unlabelled only</option>
+              <option value="labelled">Labelled only</option></select></div>
+          <p class="small muted">Judge from the title, occupation and skills. The O*NET family is often wrong in
+            this dataset, so do not rely on it. Labelling is blind: the technique that retrieved each
+            posting is not shown.</p>
+          <div id="items"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+const $ = id => document.getElementById(id);
+let profiles = [], current = null, items = [];
+
+async function load() {
+  const d = await api(`/api/judgments?${qs({ profile_id: current, status: $("status").value })}`);
+  profiles = d.profiles;
+  if (!current && profiles.length) { current = profiles[0].profile_id; return load(); }
+  items = d.items;
+  renderProfiles(); renderItems();
+}
+
+function renderProfiles() {
+  const done = profiles.reduce((a, p) => a + p.labelled, 0), total = profiles.reduce((a, p) => a + p.total, 0);
+  $("bar").style.width = total ? `${(done / total) * 100}%` : "0";
+  $("progress-text").textContent = `${done} of ${total} pooled postings labelled` +
+    (done < total ? " — evaluation uses proxy labels until all are done." : " — complete, evaluation uses your labels.");
+  $("profiles").innerHTML = profiles.map(p => `
+    <button class="${p.profile_id === current ? "active" : ""}" onclick="pick('${p.profile_id}')">
+      <b>${esc(p.profile_id)}</b> · ${esc(p.graduate_profile)}
+      <div class="progress" style="margin-top:6px"><span style="width:${p.total ? (p.labelled / p.total) * 100 : 0}%"></span></div>
+      <span class="small muted">${p.labelled}/${p.total} labelled</span></button>`).join("");
+  const p = profiles.find(x => x.profile_id === current);
+  if (p) $("profile-head").innerHTML = `<h2>${esc(p.profile_id)} · ${esc(p.graduate_profile)}</h2>
+    <h3>Graduate skills</h3>${chips(p.skills.split(",").map(s => s.trim()), "have")}
+    <p class="small muted" style="margin-top:8px">Target families: ${esc(p.target_onet_families.split("|").join(", "))}</p>`;
+}
+
+function renderItems() {
+  const p = profiles.find(x => x.profile_id === current);
+  const mine = new Set((p?.skills || "").split(",").map(s => s.trim().toLowerCase()));
+  $("items").innerHTML = items.length ? items.map(j => `
+    <div class="label-card ${j.relevant === 1 ? "yes" : j.relevant === 0 ? "no" : ""}" id="j-${j.job_id}">
+      <div>
+        <b>${esc(j.title)}</b>
+        <div class="small muted">${esc(j.onet_occupation)} · ${esc(j.onet_family)}</div>
+        <div style="margin-top:6px" class="chips">${splitSkills(j.skills).map(s =>
+          `<span class="chip ${mine.has(s) ? "have" : ""}">${esc(s)}</span>`).join("")}</div>
+        ${j.url ? `<a class="small" href="${esc(j.url)}" target="_blank" rel="noopener">Open posting ↗</a>` : ""}
+      </div>
+      <div class="label-buttons">
+        <button class="btn good small" onclick="label(${j.job_id}, 1)" ${j.relevant === 1 ? "disabled" : ""}>✓ Relevant</button>
+        <button class="btn bad small" onclick="label(${j.job_id}, 0)" ${j.relevant === 0 ? "disabled" : ""}>✗ Not relevant</button>
+        ${j.relevant !== null ? `<button class="btn small" onclick="label(${j.job_id}, null)">Clear</button>` : ""}
+      </div>
+    </div>`).join("") : '<div class="empty">Nothing to show for this filter.</div>';
+}
+
+async function label(jobId, value) {
+  await api(`/api/judgments/${current}/${jobId}`, { method: "PUT", body: { relevant: value } });
+  const item = items.find(j => j.job_id === jobId);
+  const p = profiles.find(x => x.profile_id === current);
+  p.labelled += (value !== null) - (item.relevant !== null);
+  item.relevant = value;
+  if ($("status").value !== "all") items = items.filter(j => j !== item);
+  renderProfiles(); renderItems();
+}
+
+function pick(id) { current = id; load(); }
+$("status").onchange = load;
+$("export").onclick = async () => {
+  const r = await api("/api/judgments/export", { method: "POST" });
+  toast(`Exported ${r.rows} rows to judgments.csv`);
+};
+load();
+</script>
+</body>
+</html>

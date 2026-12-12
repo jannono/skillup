@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get recommendations · SkillUp</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=11">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <h1>Get recommendations</h1>
+    <p class="subtitle">Enter a graduate's profile and skills. The model ranks matching entry-level jobs
+      and lists the skills still to acquire.</p>
+
+    <div class="grid side">
+      <form class="card" id="form" autocomplete="off">
+        <h2>Graduate profile</h2>
+        <label for="existing">Load an existing graduate</label>
+        <select id="existing"><option value="">New graduate</option></select>
+
+        <label for="name">Full name *</label>
+        <input id="name" required maxlength="120">
+        <div class="row">
+          <div><label for="programme">Programme</label>
+            <input id="programme" list="programme-list" maxlength="160" placeholder="e.g. BSc Computer Science">
+            <datalist id="programme-list"></datalist></div>
+          <div><label for="year">Graduation year</label>
+            <input id="year" type="number" min="1990" max="2100" placeholder="2026"></div>
+        </div>
+        <label for="institution">Institution</label>
+        <input id="institution" maxlength="160" placeholder="e.g. Universiti Brunei Darussalam">
+        <label for="family">Target job family</label>
+        <select id="family"><option value="">Any</option></select>
+
+        <label>Skills *</label>
+        <div id="skills"></div>
+        <p class="small muted">Press Enter after each skill. Suggestions come from the job postings.</p>
+
+        <h3 style="margin-top:16px">Settings</h3>
+        <div class="row">
+          <div><label for="technique">Technique</label><select id="technique"></select></div>
+          <div><label for="topn">Top-N</label><input id="topn" type="number" min="1" max="50" value="5"></div>
+        </div>
+        <label style="font-weight:400;display:flex;gap:6px;align-items:center">
+          <input type="checkbox" id="only-family" style="width:auto"> Only show jobs in the target family</label>
+
+        <div class="actions">
+          <button class="btn primary" type="submit" id="save">Save profile &amp; recommend</button>
+          <button class="btn" type="button" id="guest">Recommend without saving</button>
+        </div>
+      </form>
+
+      <div>
+        <div id="status"></div>
+        <div class="card" id="gap-card" hidden>
+          <div class="card-head"><h2>Skill gap</h2><span class="small muted" id="gap-note"></span></div>
+          <div class="chart-box" style="height:260px"><canvas id="gap"></canvas></div>
+        </div>
+        <div class="card" id="results-card">
+          <div class="empty">Results will appear here.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+let skillBox, graduateId = null;
+const $ = id => document.getElementById(id);
+
+(async () => {
+  const [meta, grads] = await Promise.all([api("/api/meta"), api("/api/graduates")]);
+  skillBox = chipInput($("skills"), { suggestions: meta.popular_skills });
+  $("technique").innerHTML = meta.techniques.map(t => `<option value="${t.name}">${esc(t.label)}</option>`).join("");
+  $("family").innerHTML += meta.families.map(f => `<option>${esc(f)}</option>`).join("");
+  $("existing").innerHTML += grads.map(g => `<option value="${g.id}">${esc(g.name)} · ${esc(g.programme)}</option>`).join("");
+  $("programme-list").innerHTML = [...new Set(grads.map(g => g.programme).filter(Boolean))]
+    .map(p => `<option value="${esc(p)}">`).join("");
+  const pre = new URLSearchParams(location.search).get("graduate");
+  if (pre) { $("existing").value = pre; await loadGraduate(pre); }
+})();
+
+$("existing").onchange = e => loadGraduate(e.target.value);
+
+async function loadGraduate(id) {
+  graduateId = id ? Number(id) : null;
+  $("save").textContent = graduateId ? "Update profile & recommend" : "Save profile & recommend";
+  if (!graduateId) { $("form").reset(); skillBox.set([]); return; }
+  const g = await api(`/api/graduates/${graduateId}`);
+  $("name").value = g.name; $("programme").value = g.programme; $("institution").value = g.institution;
+  $("year").value = g.graduation_year || ""; $("family").value = g.target_family || "";
+  skillBox.set(g.skills.split(",").map(s => s.trim()).filter(Boolean));
+}
+
+function profile() {
+  return {
+    name: $("name").value.trim(), programme: $("programme").value.trim(),
+    institution: $("institution").value.trim(),
+    graduation_year: $("year").value ? Number($("year").value) : null,
+    target_family: $("family").value, skills: skillBox.get().join(", "),
+  };
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const p = profile();
+  if (!p.skills) return toast("Add at least one skill.", true);
+  const g = graduateId
+    ? await api(`/api/graduates/${graduateId}`, { method: "PUT", body: p })
+    : await api("/api/graduates", { method: "POST", body: p });
+  if (!graduateId) {
+    graduateId = g.id;
+    $("existing").innerHTML += `<option value="${g.id}">${esc(g.name)} · ${esc(g.programme)}</option>`;
+    $("existing").value = g.id;
+    $("save").textContent = "Update profile & recommend";
+  }
+  toast(`Profile saved for ${g.name}.`);
+  run(g.skills, graduateId);
+};
+
+$("guest").onclick = () => {
+  const skills = skillBox.get().join(", ");
+  if (!skills) return toast("Add at least one skill.", true);
+  run(skills, null);
+};
+
+async function run(skills, gid) {
+  $("status").innerHTML = "";
+  const families = $("only-family").checked && $("family").value ? [$("family").value] : [];
+  const out = await api("/api/recommend", { method: "POST", body: {
+    skills, technique: $("technique").value, top_n: Number($("topn").value) || 5,
+    families, graduate_id: gid } });
+
+  if (out.unknown_skills.length) {
+    $("status").innerHTML = `<div class="banner warn">Not found in any posting, so ignored:
+      ${out.unknown_skills.map(u => `<b>${esc(u.skill)}</b>${u.suggestions.length ?
+        ` (did you mean ${u.suggestions.map(esc).join(", ")}?)` : ""}`).join("; ")}</div>`;
+  }
+  if (!out.results.length) {
+    $("gap-card").hidden = true;
+    $("results-card").innerHTML = '<div class="empty">No posting shares these skills. Try broader skills.</div>';
+    return;
+  }
+  $("gap-card").hidden = !out.skill_gap.length;
+  if (out.skill_gap.length) {
+    $("gap-note").textContent = `Missing skills, by how many of the top ${out.results.length} jobs need them`;
+    hbar("gap", out.skill_gap.map(g => g.skill), out.skill_gap.map(g => g.needed_by_jobs),
+         { color: PALETTE[2], format: v => `${v} jobs` });
+  }
+  $("results-card").innerHTML = `<div class="card-head"><h2>Top ${out.results.length} recommended jobs</h2>
+      <span class="small muted">Run #${out.run_id}${gid ? " · saved to graduate record" : " · guest"}</span></div>
+    ${out.results.map(r => `
+      <div class="result">
+        <div class="result-head">
+          <div><span class="rank">#${r.rank}</span><span class="result-title">${esc(r.title)}</span>
+            <div class="small muted">${esc(r.company)} · ${esc(r.location)} · ${esc(r.onet_occupation || r.onet_family)}</div></div>
+          <span class="badge ${bandClass(r.relevance)}">${esc(r.relevance)}</span>
+        </div>
+        <div style="margin:8px 0">${scoreBar(r.score)}</div>
+        <div class="row">
+          <div><h3>Skills you have</h3>${chips(r.matched_skills, "have")}</div>
+          <div><h3>Skills to acquire</h3>${chips(r.missing_skills, "need")}</div>
+        </div>
+        <details><summary>Why this score? (exact contribution of each skill)</summary>
+          <table style="margin-top:8px"><thead><tr><th>Skill</th><th class="num">Your weight</th>
+            <th class="num">Job weight</th><th class="num">Contribution</th><th class="num">Share</th></tr></thead><tbody>
+          ${r.contributions.map(c => `<tr><td>${esc(c.skill)}</td><td class="num">${c.graduate_weight.toFixed(3)}</td>
+            <td class="num">${c.job_weight.toFixed(3)}</td><td class="num">${c.contribution.toFixed(4)}</td>
+            <td class="num">${pct(c.share_of_score)}</td></tr>`).join("")}
+          </tbody></table>
+          <p class="small muted">Contributions sum to ${r.contributions.reduce((a, c) => a + c.contribution, 0).toFixed(4)},
+            the similarity score.</p>
+        </details>
+        ${r.url ? `<p class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener">View original posting ↗</a></p>` : ""}
+      </div>`).join("")}`;
+}
+</script>
+</body>
+</html>

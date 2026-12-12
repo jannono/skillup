@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · SkillUp</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=11">
+</head>
+<body data-mode="student">
+<section class="hero">
+  <div class="hero-inner">
+    <h1 id="title">Welcome back</h1>
+    <p id="lead">Log in to see your saved skill plan and pick up where you left off.</p>
+  </div>
+</section>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <div class="card login-card">
+      <div id="signed-in" hidden></div>
+      <div id="auth-box" hidden>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tab-login" aria-selected="true">Log in</button>
+          <button type="button" role="tab" id="tab-signup" aria-selected="false">Sign up</button>
+        </div>
+        <form id="auth-form" class="auth-form" novalidate>
+          <div id="name-row" hidden>
+            <label for="name">Your name</label>
+            <input id="name" name="name" autocomplete="name" maxlength="120" placeholder="Aisyah Rahman">
+          </div>
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" maxlength="254"
+                 placeholder="you@example.com" required>
+          <label for="password">Password</label>
+          <div class="pw-wrap">
+            <input id="password" name="password" type="password" maxlength="128" required>
+            <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Show password">Show</button>
+          </div>
+          <p class="small muted" id="pw-hint" hidden>At least 8 characters.</p>
+          <div class="banner bad" id="auth-error" role="alert" hidden></div>
+          <button class="btn primary wide" type="submit" id="auth-submit">Log in</button>
+        </form>
+        <div id="google-part" hidden>
+          <div class="or"><span>or</span></div>
+          <div id="google-btn" class="google-btn"></div>
+          <p class="small muted login-note">Google tells us your name, email address and profile picture.
+            We use them only to save your plan to your account. We never see your Google password.</p>
+        </div>
+      </div>
+      <p class="small login-alt"><a href="/plan">Continue without an account</a></p>
+    </div>
+    <p class="small muted login-fine">Your account only saves your skill plan and your earlier results, so you can
+      come back to them. You can delete it, and everything saved with it, from your skill plan page.</p>
+  </main>
+</div>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+const $ = id => document.getElementById(id);
+let signup = new URLSearchParams(location.search).get("mode") === "signup";
+
+function setMode(isSignup) {
+  signup = isSignup;
+  $("tab-login").setAttribute("aria-selected", String(!signup));
+  $("tab-signup").setAttribute("aria-selected", String(signup));
+  $("name-row").hidden = !signup;
+  $("pw-hint").hidden = !signup;
+  $("password").autocomplete = signup ? "new-password" : "current-password";
+  $("auth-submit").textContent = signup ? "Create my account" : "Log in";
+  $("auth-error").hidden = true;
+  document.title = (signup ? "Sign up" : "Log in") + " · SkillUp";
+  $("title").textContent = signup ? "Create your account" : "Welcome back";
+  $("lead").textContent = signup
+    ? "Make an account to save your skill plan and come back to it from any device."
+    : "Log in to see your saved skill plan and pick up where you left off.";
+  history.replaceState(null, "", signup ? "?mode=signup" : "?mode=login");
+}
+$("tab-login").onclick = () => setMode(false);
+$("tab-signup").onclick = () => setMode(true);
+$("pw-toggle").onclick = () => {
+  const show = $("password").type === "password";
+  $("password").type = show ? "text" : "password";
+  $("pw-toggle").textContent = show ? "Hide" : "Show";
+  $("pw-toggle").setAttribute("aria-label", show ? "Hide password" : "Show password");
+};
+
+function showError(message) {
+  $("auth-error").textContent = message;
+  $("auth-error").hidden = false;
+}
+
+// Plain fetch (not api()) so errors appear in the form instead of a toast.
+async function post(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    let msg = data.detail || "Something went wrong. Try again.";
+    if (Array.isArray(msg)) msg = msg.map(d => d.msg).join("; ");
+    throw new Error(msg);
+  }
+  return data;
+}
+
+$("auth-form").onsubmit = async e => {
+  e.preventDefault();
+  $("auth-error").hidden = true;
+  const email = $("email").value.trim(), password = $("password").value;
+  if (!email) return showError("Enter your email address.");
+  if (!password) return showError("Enter your password.");
+  if (signup && !$("name").value.trim()) return showError("Enter your name.");
+  if (signup && password.length < 8) return showError("Choose a password of at least 8 characters.");
+  $("auth-submit").disabled = true;
+  try {
+    await post(signup ? "/api/auth/signup" : "/api/auth/login",
+               signup ? { name: $("name").value.trim(), email, password } : { email, password });
+    location.href = "/plan";
+  } catch (err) {
+    showError(err.message);
+    $("auth-submit").disabled = false;
+  }
+};
+
+(async () => {
+  await authReady;
+  if (AUTH.user) {
+    $("signed-in").hidden = false;
+    $("signed-in").innerHTML = `<h2>You're signed in as ${esc(AUTH.user.name)}</h2>
+      <p class="muted">${esc(AUTH.user.email)}</p>
+      <div class="actions"><a class="btn primary" href="/plan">Go to my skill plan</a></div>`;
+    document.querySelector(".login-alt").hidden = true;
+    return;
+  }
+  $("auth-box").hidden = false;
+  setMode(signup);
+  if (!AUTH.clientId) return;
+  try {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client";
+      s.onload = resolve; s.onerror = reject;
+      document.head.append(s);
+    });
+    google.accounts.id.initialize({
+      client_id: AUTH.clientId,
+      callback: async ({ credential }) => {
+        try {
+          await post("/api/auth/google", { credential });
+          location.href = "/plan";
+        } catch (err) { showError(err.message); }
+      },
+    });
+    google.accounts.id.renderButton($("google-btn"), {
+      theme: "outline", size: "large", shape: "pill", logo_alignment: "left",
+      text: "continue_with", width: 300,
+    });
+    $("google-part").hidden = false;
+  } catch { /* no connection to Google: the email form still works */ }
+})();
+</script>
+</body>
+</html>

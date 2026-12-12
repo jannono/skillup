@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job postings · SkillUp</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=11">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <h1>Job postings</h1>
+    <p class="subtitle">Add new entry-level postings (for example from Brunei employers). Each posting gets
+      the same skill processing as the dataset, and the model is refitted immediately.</p>
+
+    <div class="grid side">
+      <form class="card" id="form" autocomplete="off">
+        <h2>Add a posting</h2>
+        <label for="title">Job title *</label><input id="title" required maxlength="200">
+        <div class="row">
+          <div><label for="company">Company</label><input id="company" maxlength="200"></div>
+          <div><label for="location">Location</label><input id="location" maxlength="200" placeholder="Bandar Seri Begawan, Brunei"></div>
+        </div>
+        <label for="family">O*NET job family</label><select id="family"></select>
+        <label for="occupation">Occupation</label><input id="occupation" maxlength="200" placeholder="e.g. Data Scientists">
+        <label for="url">Posting URL</label><input id="url" type="url" maxlength="500">
+        <label for="keywords">Skill keywords (comma separated)</label>
+        <input id="keywords" placeholder="python, sql, power bi">
+        <label for="description">Job description</label>
+        <textarea id="description" rows="7" placeholder="Paste the responsibilities and requirements. Known skills are extracted automatically."></textarea>
+        <div class="actions">
+          <button class="btn" type="button" id="preview">Preview extracted skills</button>
+          <button class="btn primary" type="submit">Save posting</button>
+        </div>
+        <div id="preview-out" style="margin-top:12px"></div>
+      </form>
+
+      <div class="card">
+        <div class="card-head"><h2>All postings <span class="muted small" id="total"></span></h2></div>
+        <div class="row">
+          <input id="search" placeholder="Search title, company or skill" style="flex:2">
+          <select id="source"><option value="">All sources</option><option value="admin">Added by admin</option>
+            <option value="dataset">Original dataset</option></select>
+        </div>
+        <div class="table-wrap" id="list" style="margin-top:10px"></div>
+        <div class="actions" id="pager"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+const $ = id => document.getElementById(id);
+const PAGE = 25;
+let offset = 0, timer;
+
+const body = () => ({
+  title: $("title").value.trim(), company: $("company").value.trim(), location: $("location").value.trim(),
+  onet_family: $("family").value, onet_occupation: $("occupation").value.trim(), url: $("url").value.trim(),
+  keywords: $("keywords").value, description: $("description").value,
+});
+
+function showSkills(s) {
+  $("preview-out").innerHTML = `<div class="banner info">
+    <b>${s.enriched_count}</b> skills will be used for matching.
+    <h3 style="margin-top:8px">From keywords</h3>${chips(splitSkills(s.skills_keywords), "have")}
+    <h3 style="margin-top:8px">Extracted from description</h3>${chips(splitSkills(s.skills_description))}</div>`;
+}
+
+$("preview").onclick = async () => showSkills(await api("/api/jobs/preview", { method: "POST", body: body() }));
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const job = await api("/api/jobs", { method: "POST", body: body() });
+  toast(`Saved "${job.title}" and refitted the model.`);
+  showSkills(job);
+  $("form").reset();
+  offset = 0; load();
+};
+
+async function load() {
+  const d = await api(`/api/jobs?${qs({ search: $("search").value, source: $("source").value, limit: PAGE, offset })}`);
+  $("total").textContent = `(${d.total.toLocaleString()})`;
+  $("list").innerHTML = d.items.length ? `<table><thead><tr><th>Title</th><th>Family</th><th>Skills</th><th></th></tr></thead>
+    <tbody>${d.items.map(j => `<tr><td>${esc(j.title)}<div class="small muted">${esc(j.company)} ${j.location ? "· " + esc(j.location) : ""}</div>
+      ${j.source === "admin" ? '<span class="badge admin">added by admin</span>' : ""}</td>
+      <td class="small">${esc(j.onet_family)}</td>
+      <td>${chips(splitSkills(j.skills_enriched).slice(0, 8))}</td>
+      <td>${j.source === "admin" ? `<button class="btn bad small" data-delete="${j.id}" data-title="${esc(j.title)}">Delete</button>` : ""}</td></tr>`).join("")}
+    </tbody></table>` : '<div class="empty">No postings match.</div>';
+  $("pager").innerHTML = `<button class="btn small" ${offset ? "" : "disabled"} onclick="page(-1)">← Previous</button>
+    <span class="small muted" style="align-self:center">${d.total ? offset + 1 : 0}–${Math.min(offset + PAGE, d.total)} of ${d.total}</span>
+    <button class="btn small" ${offset + PAGE < d.total ? "" : "disabled"} onclick="page(1)">Next →</button>`;
+}
+function page(dir) { offset = Math.max(0, offset + dir * PAGE); load(); }
+
+$("list").onclick = async e => {
+  const btn = e.target.closest("[data-delete]");
+  if (!btn) return;
+  if (!confirm(`Delete "${btn.dataset.title}"? The model will be refitted without it.`)) return;
+  await api(`/api/jobs/${btn.dataset.delete}`, { method: "DELETE" });
+  toast("Posting deleted and model refitted.");
+  load();
+};
+
+$("search").oninput = () => { clearTimeout(timer); timer = setTimeout(() => { offset = 0; load(); }, 300); };
+$("source").onchange = () => { offset = 0; load(); };
+
+(async () => {
+  const meta = await api("/api/meta");
+  $("family").innerHTML = '<option value="Unclassified">Unclassified</option>' +
+    meta.families.filter(f => f !== "Unclassified").map(f => `<option>${esc(f)}</option>`).join("");
+  load();
+})();
+</script>
+</body>
+</html>
