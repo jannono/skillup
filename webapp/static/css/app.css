@@ -234,6 +234,13 @@ input:focus, select:focus, textarea:focus { outline: 3px solid var(--gold-soft);
 .chip.have { background: var(--good-soft); color: var(--good); }
 .chip.need { background: var(--warn-soft); color: var(--warn); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* tap-to-add skill suggestions under the skills box */
+.picks { margin-top: 12px; }
+.picks p { margin: 0 0 6px; }
+.chip.pick { cursor: pointer; background: var(--surface); color: var(--navy-2); border: 1px solid var(--border); font-family: inherit; }
+.chip.pick:hover { border-color: var(--navy-2); }
+.chip.pick.on { background: var(--good-soft); color: var(--good); border-color: var(--good); }
+.chip.pick.on::before { content: "✓"; margin-right: 2px; }
 
 /* ---- CV / certificate upload ---- */
 .cv-section { margin-top: 22px; }

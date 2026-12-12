@@ -49,6 +49,7 @@ SKILL_COLUMNS = {"skills_enriched", "skills_keywords"}
 # Unset (e.g. on your own laptop) everything stays open, as before.
 ADMIN_PAGES = {p for p in PAGES if p not in ("/", "/plan", "/login")} | {"/docs", "/redoc", "/openapi.json"}
 STUDENT_API = {("GET", "/api/meta"), ("POST", "/api/recommend"), ("GET", "/api/opportunities"),
+               ("GET", "/api/family-skills"),
                ("POST", "/api/graduates"), ("POST", "/api/cv/extract"),
                ("GET", "/api/auth/config"), ("GET", "/api/auth/me"), ("POST", "/api/auth/google"),
                ("POST", "/api/auth/signup"), ("POST", "/api/auth/login"), ("POST", "/api/auth/logout"), ("DELETE", "/api/auth/account"), ("GET", "/api/me/profile")}
@@ -355,6 +356,17 @@ def create_app() -> FastAPI:
         except cv.DocumentError as e:
             raise HTTPException(422, str(e))
         return {"filename": Path(filename).name, **svc().skills_from_document(text)}
+
+    @app.get("/api/family-skills")
+    def family_skills(family: str = Query(..., max_length=120), top_n: int = Query(15, ge=1, le=40)):
+        """The skills that postings in one career ask for most, for students who
+        don't know which skills their career needs."""
+        subset = filter_families(svc().jobs, [family])
+        if subset.empty:
+            raise HTTPException(404, "career not found")
+        demand = skill_demand(subset, "skills_enriched", top_n=None)
+        return {"family": family, "postings": len(subset), "distinct_skills": len(demand),
+                "skills": records(demand.head(top_n))}
 
     @app.get("/api/opportunities")
     def opportunities(skills: list[str] = Query(...)):

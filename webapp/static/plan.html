@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My skill plan · SkillUp</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=11">
+  <link rel="stylesheet" href="/static/css/app.css?v=12">
 </head>
 <body data-mode="student">
 <section class="hero">
@@ -25,13 +25,20 @@
           <h2><span class="step">1</span>Your target career</h2>
           <label for="family">Job family</label>
           <select id="family"><option value="">Not sure yet (show all careers)</option></select>
-          <p class="small muted">Pick one to focus your plan on jobs in that career.</p>
+          <p class="small muted">Pick one to focus your plan on jobs in that career. Not sure which skills it needs?
+            We'll show what it asks for.</p>
         </div>
         <div>
           <h2><span class="step">2</span>Skills you have</h2>
           <label>Your skills *</label>
           <div id="skills"></div>
           <p class="small muted">Press Enter after each skill. Suggestions come from real job postings.</p>
+          <div id="family-skills" class="picks" hidden>
+            <p class="small" id="picks-title"></p>
+            <div class="chips" id="picks"></div>
+            <p class="small muted" id="picks-note" style="margin:6px 0 0">Tap the ones you already have. You can also leave
+              the box empty and press the button to see what this career asks for.</p>
+          </div>
         </div>
       </div>
       <div class="cv-section">
@@ -139,7 +146,53 @@ function rememberProfile(g) {
 const keyFor = id => (myProfiles().find(p => p.id === Number(id)) || {}).key || "";
 const keyHeader = id => ({ "X-Profile-Key": keyFor(id) });
 
-skillBox = chipInput($("skills"), { suggestions: [] });   // on screen at once; suggestions follow
+skillBox = chipInput($("skills"), { suggestions: [], onChange: () => syncPicks() });   // on screen at once; suggestions follow
+
+// "Not sure which skills?" Tap-to-add skills for the chosen career (or the most asked-for
+// skills overall when no career is chosen yet). Clicking a skill adds or removes it above.
+let popularTop = [], careerSkills = null, picks = [];
+// The skills now in the box, read from the page so a half-typed word isn't turned into a skill.
+const haveSkills = () => [...document.querySelectorAll("#skills .chip")].map(c => c.firstChild.textContent);
+function syncPicks() {
+  const have = new Set(haveSkills());
+  document.querySelectorAll("#picks .pick").forEach(b => {
+    const on = have.has(b.dataset.skill);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+  });
+}
+function renderPicks() {
+  const family = $("family").value;
+  picks = family ? (careerSkills ? careerSkills.skills.map(s => s.skill) : []) : popularTop;
+  $("family-skills").hidden = !picks.length;
+  if (!picks.length) return;
+  $("picks-title").innerHTML = family
+    ? `Employers hiring for <b>${esc(family)}</b> most often ask for:`
+    : "Skills employers ask for most across all careers:";
+  $("picks").innerHTML = picks.map(s => {
+    const info = careerSkills && family ? careerSkills.skills.find(x => x.skill === s) : null;
+    const tip = info ? ` title="Asked for in ${info.postings} of ${careerSkills.postings} postings"` : "";
+    return `<button type="button" class="chip pick" data-skill="${esc(s)}" aria-pressed="false"${tip}>${esc(s)}</button>`;
+  }).join("");
+  syncPicks();
+}
+$("picks").onclick = e => {
+  const b = e.target.closest(".pick");
+  if (!b) return;
+  const have = haveSkills(), s = b.dataset.skill;
+  skillBox.set(have.includes(s) ? have.filter(x => x !== s) : [...have, s]);
+  syncPicks();
+};
+async function loadCareerSkills() {
+  const family = $("family").value;
+  careerSkills = null;
+  if (family) {
+    try { careerSkills = await api(`/api/family-skills?${qs({ family })}`); } catch { careerSkills = null; }
+    if ($("family").value !== family) return;   // the student picked another career meanwhile
+  }
+  renderPicks();
+}
+$("family").onchange = loadCareerSkills;
 
 (async () => {
   // The full list only loads for an admin (or on your own laptop); students get just their own.
@@ -148,6 +201,8 @@ skillBox = chipInput($("skills"), { suggestions: [] });   // on screen at once; 
   const seen = new Set(all.map(g => g.id));
   const grads = [...all, ...myProfiles().filter(p => !seen.has(p.id))];
   skillBox.setSuggestions(meta.popular_skills);
+  popularTop = meta.popular_skills.slice(0, 12);
+  renderPicks();
   $("family").innerHTML += meta.families.filter(f => f !== "Unclassified")
     .map(f => `<option>${esc(f)}</option>`).join("");
   $("existing").innerHTML += grads.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
@@ -207,6 +262,7 @@ async function readFiles(files) {
       const have = skillBox.get();
       const added = data.skills.filter(s => !have.includes(s));
       skillBox.set([...have, ...added]);
+      syncPicks();
       const certs = data.certificates.length
         ? ` Certificates recognised: ${data.certificates.map(c => esc(c.name)).join(", ")}.` : "";
       notes.push(added.length
@@ -234,6 +290,7 @@ async function loadGraduate(id) {
   $("name").value = g.name; $("institution").value = g.institution; $("programme").value = g.programme;
   $("year").value = g.graduation_year || ""; $("family").value = g.target_family || "";
   skillBox.set(g.skills.split(",").map(s => s.trim()).filter(Boolean));
+  await loadCareerSkills();
   greet(g.name);
   showHistory(g.history);
 }
@@ -243,7 +300,11 @@ const greet = name => $("greeting").innerHTML = `Hello, <em>${esc(name.trim().sp
 $("form").onsubmit = async e => {
   e.preventDefault();
   const skills = skillBox.get();
-  if (!skills.length) return toast("Add at least one skill you have.", true);
+  if (!skills.length) {
+    // No skills yet: show what the chosen career asks for instead of stopping.
+    if (!$("family").value) return toast("Pick a career, or add at least one skill you have.", true);
+    return showCareerSkills($("family").value);
+  }
   const name = $("name").value.trim() || (AUTH.user ? AUTH.user.name : "");
   let gid = graduateId;
   if (name) {
@@ -263,6 +324,30 @@ $("form").onsubmit = async e => {
   await run(skills.join(", "), gid);
   if (gid) showHistory((await api(`/api/graduates/${gid}`, { headers: keyHeader(gid) })).history);
 };
+
+// For a student who has no skills to enter yet: the skills this career asks for, as "skills to learn".
+async function showCareerSkills(family) {
+  let d = careerSkills && careerSkills.family === family ? careerSkills : null;
+  if (!d) {
+    try { d = await api(`/api/family-skills?${qs({ family })}`); }
+    catch { return toast("Couldn't load the skills for this career. Try again.", true); }
+  }
+  const n = d.postings, top = d.skills[0];
+  $("status").innerHTML = "";
+  $("results").hidden = false;
+  $("kpis").innerHTML =
+    kpi("Postings in this career", n, family) +
+    kpi("Asked for most", top.skill, `In ${top.postings} of ${n} postings`) +
+    kpi("Different skills asked for", d.distinct_skills, "Across these postings");
+  $("gap-note").textContent = `How many of the ${n} postings in this career ask for each skill. ` +
+    `Tap the ones you already have above, then press the button again to see jobs that fit you.`;
+  $("gap").innerHTML = d.skills.slice(0, 10).map(g => `
+    <div class="gap-row"><span>${esc(g.skill)}</span>
+      <div class="bar"><span style="width:${g.postings / n * 100}%"></span></div>
+      <span class="num muted">${g.postings}/${n}</span></div>`).join("");
+  $("jobs").innerHTML = `<p class="muted">Add the skills you already have in step 2 to see the jobs that fit you.</p>`;
+  levelUp(d.skills.slice(0, 5).map(g => g.skill));
+}
 
 async function run(skills, gid) {
   const family = $("family").value;
