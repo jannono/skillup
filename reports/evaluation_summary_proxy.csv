@@ -1,0 +1,4 @@
+technique,precision@10,recall@10,f1@10
+"Unweighted, Keywords + Description skills",0.57,0.478,0.514
+"TF-IDF, Keywords + Description skills",0.61,0.525,0.557
+"TF-IDF, Keywords only",0.47,0.385,0.418

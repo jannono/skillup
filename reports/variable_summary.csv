@@ -1,0 +1,22 @@
+,dtype,non_null,missing,missing_pct,unique
+Website Domain,str,9919,0,0.0,8
+Ticker,float64,0,9919,100.0,0
+Job Opening Title,str,9919,0,0.0,6956
+Job Opening URL,str,9919,0,0.0,9905
+First Seen At,str,9919,0,0.0,2077
+Last Seen At,str,9919,0,0.0,7899
+Location,str,9508,411,4.1,539
+Location Data,str,9919,0,0.0,568
+Category,str,8250,1669,16.8,509
+Seniority,str,9919,0,0.0,8
+Keywords,str,7646,2273,22.9,1803
+Description,str,9807,112,1.1,8351
+Salary,str,576,9343,94.2,257
+Salary Data,str,9919,0,0.0,219
+Contract Types,str,8004,1915,19.3,674
+Job Status,str,6772,3147,31.7,1
+Job Language,str,9917,2,0.0,23
+Job Last Processed At,str,9919,0,0.0,9610
+O*NET Code,str,9916,3,0.0,550
+O*NET Family,str,9916,3,0.0,23
+O*NET Occupation Name,str,9916,3,0.0,550

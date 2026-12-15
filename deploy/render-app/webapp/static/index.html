@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · SkillUp</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=12">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <h1>Dashboard</h1>
+    <p class="subtitle">An overview of the job postings, the graduates entered so far and what they are missing.</p>
+
+    <div class="grid kpis" id="kpis"></div>
+
+    <div class="grid two">
+      <div class="card">
+        <div class="card-head"><h2>Most common skill gaps among entered graduates</h2></div>
+        <div class="chart-box"><canvas id="gaps"></canvas></div>
+        <p class="small muted" id="gaps-note"></p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Graduates by programme</h2></div>
+        <div class="chart-box"><canvas id="programmes"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Most demanded skills</h2></div>
+        <div class="chart-box"><canvas id="skills"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Entry-level postings by job family</h2></div>
+        <div class="chart-box"><canvas id="families"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Recently entered graduates</h2><a href="/graduates" class="small">All records →</a></div>
+        <div class="table-wrap" id="recent-grads"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Latest recommendation runs</h2></div>
+        <div class="table-wrap" id="recent-runs"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+(async () => {
+  const d = await api("/api/dashboard");
+  const c = d.counts;
+  const kpi = (label, value, hint = "") =>
+    `<div class="card kpi"><div class="label">${label}</div><div class="value">${value}</div><div class="hint">${hint}</div></div>`;
+  document.getElementById("kpis").innerHTML = [
+    kpi("Job postings", c.jobs.toLocaleString(), `${c.jobs_admin} added by admin`),
+    kpi("Graduates entered", c.graduates),
+    kpi("Recommendation runs", c.recommendations),
+    kpi("Relevance labels", `${c.judgments_labelled}/${c.judgments}`,
+        c.judgments ? `${pct(c.judgments_labelled / c.judgments)} complete` : ""),
+  ].join("");
+
+  if (d.cohort_skill_gaps.length) {
+    hbar("gaps", d.cohort_skill_gaps.map(x => x.skill), d.cohort_skill_gaps.map(x => x.graduates),
+         { color: PALETTE[2], format: v => `${v} graduates` });
+    document.getElementById("gaps-note").textContent =
+      "Counted from each graduate's latest recommendation run (top 10 missing skills per run).";
+  } else {
+    document.getElementById("gaps").parentElement.innerHTML =
+      '<div class="empty">No graduates yet. <a href="/plan">Make the first skill plan →</a></div>';
+  }
+
+  if (d.programmes.length) {
+    chart("programmes", {
+      type: "doughnut",
+      data: { labels: d.programmes.map(p => p.programme),
+              datasets: [{ data: d.programmes.map(p => p.graduates), backgroundColor: PALETTE }] },
+      options: { plugins: { legend: { position: "right" } } },
+    });
+  } else {
+    document.getElementById("programmes").parentElement.innerHTML = '<div class="empty">No graduates yet.</div>';
+  }
+
+  hbar("skills", d.top_skills.map(s => s.skill), d.top_skills.map(s => s.share_of_postings),
+       { format: pct });
+  hbar("families", d.postings_by_family.map(f => f.family), d.postings_by_family.map(f => f.postings),
+       { color: PALETTE[1], format: v => `${v} postings` });
+
+  document.getElementById("recent-grads").innerHTML = d.recent_graduates.length ? `
+    <table><thead><tr><th>Name</th><th>Programme</th><th class="num">Runs</th><th>Entered</th></tr></thead><tbody>
+    ${d.recent_graduates.map(g => `<tr class="clickable" onclick="location='/graduates?id=${g.id}'">
+      <td>${esc(g.name)}</td><td>${esc(g.programme)}</td><td class="num">${g.runs}</td>
+      <td class="small muted">${fmtDate(g.created_at)}</td></tr>`).join("")}
+    </tbody></table>` : '<div class="empty">No graduates entered yet.</div>';
+
+  document.getElementById("recent-runs").innerHTML = d.recent_runs.length ? `
+    <table><thead><tr><th>Graduate</th><th>Top match</th><th class="num">Score</th><th>When</th></tr></thead><tbody>
+    ${d.recent_runs.map(r => `<tr><td>${esc(r.graduate_name || "Guest")}</td>
+      <td>${esc(r.top_result || "No match")}</td>
+      <td class="num">${r.top_score != null ? r.top_score.toFixed(3) : ""}</td>
+      <td class="small muted">${fmtDate(r.created_at)}</td></tr>`).join("")}
+    </tbody></table>` : '<div class="empty">No recommendations run yet.</div>';
+})();
+</script>
+</body>
+</html>

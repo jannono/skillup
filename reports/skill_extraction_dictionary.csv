@@ -1,0 +1,332 @@
+phrase,canonical_skill,source
+.net,.net,curated
+3d modeling,3d modeling,curated
+abap,abap,keywords
+account management,account management,curated
+accounting,accounting,curated
+active directory,active directory,curated
+adobe creative suite,adobe creative suite,curated
+adobe illustrator,adobe illustrator,curated
+adobe photoshop,adobe photoshop,curated
+adobe premiere pro,adobe premiere pro,keywords
+advertising,advertising,keywords
+agile,agile,curated
+alteryx,alteryx,keywords
+altium,altium,keywords
+amazon web services,aws,alias
+android,android,curated
+angular,angular,curated
+angularjs,angular,alias
+ansible,ansible,curated
+ansys,ansys,curated
+apache hadoop,hadoop,alias
+apache spark,apache spark,curated
+arduino,arduino,keywords
+artifactory,artifactory,keywords
+artificial intelligence,artificial intelligence,curated
+asp.net,asp.net,keywords
+atlassian,atlassian,keywords
+atlassian confluence,confluence,alias
+atlassian jira,jira,alias
+auditing,auditing,curated
+autocad,autocad,curated
+autodesk,autodesk,keywords
+automation,automation,curated
+autosar,autosar,curated
+aws,aws,curated
+azure,microsoft azure,alias
+azure databricks,azure databricks,keywords
+azure devops,azure devops,keywords
+back-end,back-end,curated
+big data,big data,curated
+bitbucket,bitbucket,keywords
+bmc remedy,bmc remedy,keywords
+bookkeeping,bookkeeping,curated
+boomi,boomi,keywords
+bootstrap,bootstrap,keywords
+branding,branding,curated
+budgeting,budgeting,curated
+business analysis,business analysis,curated
+business development,business development,curated
+business intelligence,business intelligence,curated
+c#,c#,curated
+c++,c++,curated
+cad,cad,curated
+call center,call center,keywords
+catia,catia,curated
+centricity,centricity,keywords
+change management,change management,curated
+ci / cd,ci/cd,alias
+ci/cd,ci/cd,curated
+circuit design,circuit design,curated
+cisco,cisco,keywords
+cloud computing,cloud computing,curated
+cloudera,cloudera,keywords
+cognex,cognex,keywords
+communication,communication,curated
+compliance,compliance,curated
+computer vision,computer vision,curated
+concur,concur,keywords
+confluence,confluence,curated
+content creation,content creation,curated
+content marketing,content marketing,curated
+contentful,contentful,keywords
+continuous deployment,continuous deployment,keywords
+contract management,contract management,curated
+controlling,controlling,curated
+copywriting,copywriting,curated
+critical thinking,critical thinking,curated
+crm,crm,curated
+css,css,curated
+customer service,customer service,curated
+customer success,customer success,curated
+cutover,cutover,keywords
+cybersecurity,cybersecurity,curated
+data analysis,data analysis,curated
+data analytics,data analytics,curated
+data engineering,data engineering,curated
+data mining,data mining,curated
+data modeling,data modeling,curated
+data science,data science,curated
+data visualization,data visualization,curated
+data warehouse,data warehouse,curated
+databricks,databricks,curated
+dbt,dbt,keywords
+debian,debian,keywords
+deep learning,deep learning,curated
+devops,devops,curated
+digital marketing,digital marketing,curated
+django,django,curated
+docker,docker,curated
+documentation,documentation,curated
+e-commerce,e-commerce,curated
+ecommerce,e-commerce,alias
+electrical engineering,electrical engineering,curated
+electronics,electronics,curated
+email marketing,email marketing,curated
+embedded c,embedded c,curated
+embedded systems,embedded systems,curated
+erp,erp,curated
+etl,etl,curated
+excel,excel,curated
+ext js,ext js,keywords
+figma,figma,curated
+financial accounting,financial accounting,curated
+financial analysis,financial analysis,curated
+financial reporting,financial reporting,curated
+finite element analysis,finite element analysis,curated
+firewalls,firewalls,curated
+flask,flask,curated
+fmea,fmea,curated
+forecasting,forecasting,curated
+front-end,front-end,curated
+full stack,full stack,curated
+git,git,curated
+github,github,curated
+google analytics,google analytics,curated
+google cloud,google cloud,curated
+google cloud platform,google cloud,alias
+google kubernetes engine,google kubernetes engine,keywords
+gradle,gradle,keywords
+grafana,grafana,keywords
+graphic design,graphic design,curated
+graphql,graphql,keywords
+hadoop,hadoop,curated
+health and safety,health and safety,curated
+hris,hris,keywords
+html,html,curated
+hubspot,hubspot,keywords
+human resources,human resources,curated
+hyperion,hyperion,keywords
+ibm aix,ibm aix,keywords
+icinga,icinga,keywords
+ifrs,ifrs,curated
+incident response,incident response,curated
+informatica,informatica,keywords
+information security,information security,curated
+inventory management,inventory management,curated
+ios,ios,curated
+iot,iot,curated
+iso 9001,iso 9001,curated
+itil,itil,curated
+java,java,curated
+javascript,javascript,curated
+jenkins,jenkins,curated
+jira,jira,curated
+jquery,jquery,keywords
+json,json,keywords
+juniper networks,juniper networks,keywords
+kanban,kanban,curated
+keyence,keyence,keywords
+kinaxis,kinaxis,keywords
+kotlin,kotlin,curated
+kronos,kronos,keywords
+kubernetes,kubernetes,curated
+labview,labview,curated
+leadership,leadership,curated
+lean manufacturing,lean manufacturing,curated
+linux,linux,curated
+logistics,logistics,curated
+machine learning,machine learning,curated
+manufacturing,manufacturing,curated
+market research,market research,curated
+marketing,marketing,curated
+marketing campaigns,marketing campaigns,keywords
+matlab,matlab,curated
+mechanical engineering,mechanical engineering,curated
+microservices,microservices,curated
+microsoft 365,microsoft 365,keywords
+microsoft asp.net,asp.net,alias
+microsoft azure,microsoft azure,curated
+microsoft excel,excel,alias
+microsoft office,microsoft office,curated
+microsoft outlook,microsoft outlook,keywords
+microsoft power bi,power bi,alias
+microsoft powerpoint,microsoft powerpoint,curated
+microsoft sharepoint,microsoft sharepoint,keywords
+microsoft sharepoint online,microsoft sharepoint,alias
+microsoft sql server,microsoft sql server,keywords
+microsoft teams,microsoft teams,keywords
+microsoft word,microsoft word,curated
+microsoft.net,.net,alias
+minitab,minitab,curated
+mobile development,mobile development,curated
+mongodb,mongodb,curated
+ms excel,excel,alias
+ms office,microsoft office,alias
+mysql,mysql,curated
+natural language processing,natural language processing,curated
+negotiation,negotiation,curated
+network security,network security,curated
+networking,networking,curated
+node.js,node.js,curated
+nodejs,node.js,alias
+nosql,nosql,curated
+numpy,numpy,curated
+nunit,nunit,keywords
+object-oriented programming,object-oriented programming,curated
+office 365,microsoft 365,alias
+okta,okta,keywords
+omron,omron,keywords
+openid connect,openid connect,keywords
+oracle,oracle,keywords
+oracle database,oracle database,keywords
+outsystems,outsystems,keywords
+pandas,pandas,curated
+payroll,payroll,curated
+pcb design,pcb design,curated
+penetration testing,penetration testing,curated
+perl,perl,keywords
+php,php,curated
+planisware,planisware,keywords
+plc,plc,curated
+postgres,postgresql,alias
+postgresql,postgresql,curated
+postman,postman,keywords
+power bi,power bi,curated
+powerbi,power bi,alias
+presentation skills,presentation skills,curated
+primeng,primeng,keywords
+problem solving,problem solving,curated
+process improvement,process improvement,curated
+procurement,procurement,curated
+product management,product management,curated
+project management,project management,curated
+prospecting,sales prospecting,alias
+purchasing,purchasing,curated
+pwa,pwa,keywords
+python,python,curated
+pytorch,pytorch,curated
+quality assurance,quality assurance,curated
+quality management,quality management,curated
+qualtrics,qualtrics,keywords
+r programming,r programming,curated
+react.js,react,alias
+reactjs,react,alias
+recruitment,recruitment,curated
+redux,redux,keywords
+rest api,rest api,curated
+risk management,risk management,curated
+robotics,robotics,curated
+root cause analysis,root cause analysis,curated
+sales,sales,curated
+sales enablement,sales enablement,keywords
+salesforce,salesforce,curated
+sap,sap,curated
+sap abap,sap abap,keywords
+sap analytics cloud,sap analytics cloud,keywords
+sap business warehouse,sap business warehouse,keywords
+sap controlling,sap controlling,keywords
+sap ecc,sap ecc,keywords
+sap erp,sap erp,keywords
+sap erp central component (ecc,sap ecc,alias
+sap erp central component (ecc),sap ecc,alias
+sap financial accounting,sap financial accounting,keywords
+sap fiori,sap fiori,keywords
+sap hana,sap hana,keywords
+sap hybris,sap hybris,keywords
+sap netweaver,sap netweaver,keywords
+sap quality management,sap quality management,keywords
+sap s/4hana,sap s/4hana,keywords
+sap s/4hana finance,sap s/4hana finance,keywords
+sap sales,sap sales,keywords
+sap successfactors,sap successfactors,keywords
+sas,sas,curated
+scada,scada,curated
+scala,scala,keywords
+scikit-learn,scikit-learn,curated
+scrum,scrum,curated
+selenium,selenium,curated
+seo,seo,curated
+servicenow,servicenow,curated
+simulink,simulink,curated
+six sigma,six sigma,curated
+social media,social media,curated
+software development,software development,curated
+software engineering,software engineering,curated
+software testing,software testing,curated
+solidworks,solidworks,curated
+sonarqube,sonarqube,keywords
+splunk,splunk,keywords
+spring boot,spring boot,curated
+sql,sql,curated
+stakeholder management,stakeholder management,curated
+statistics,statistics,curated
+successfactors,sap successfactors,alias
+supply chain management,supply chain management,curated
+system administration,system administration,curated
+tableau,tableau,curated
+talent acquisition,talent acquisition,curated
+taxation,taxation,curated
+tcp/ip,tcp/ip,curated
+teamwork,teamwork,curated
+technical support,technical support,curated
+technical writing,technical writing,curated
+tensorflow,tensorflow,curated
+terraform,terraform,curated
+test automation,test automation,curated
+time management,time management,curated
+timesheets,timesheets,keywords
+troubleshooting,troubleshooting,curated
+typescript,typescript,curated
+ubuntu,ubuntu,keywords
+ui/ux,ui/ux,curated
+uipath,uipath,keywords
+ukg,ukg,keywords
+uml,uml,keywords
+unit testing,unit testing,curated
+unix,unix,curated
+ux/ui,ui/ux,alias
+video editing,video editing,curated
+virtualization,virtualization,curated
+vite,vite,keywords
+vmware,vmware,curated
+vmware esxi,vmware esxi,keywords
+vue.js,vue.js,keywords
+warehouse management,warehouse management,curated
+web development,web development,curated
+webpack,webpack,keywords
+websocket,websocket,keywords
+windchill,windchill,keywords
+windows server,windows server,curated
+xamarin,xamarin,keywords

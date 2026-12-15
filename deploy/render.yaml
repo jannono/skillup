@@ -1,0 +1,15 @@
+# Render Blueprint: tells Render how to run the SkillUp website.
+services:
+  - type: web
+    name: skillup
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/meta
+    envVars:
+      # Locks the admin pages (dashboard, job postings, labelling, evaluation).
+      # Render asks you to type this value when you create the service.
+      - key: SKILLUP_ADMIN_PASSWORD
+        sync: false
+      # Signs the login cookie. Render generates a random value for you.
+      - key: SKILLUP_SESSION_SECRET
+        generateValue: true

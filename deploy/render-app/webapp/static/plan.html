@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My skill plan · SkillUp</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=12">
+</head>
+<body data-mode="student">
+<section class="hero">
+  <div class="hero-inner">
+    <h1 id="greeting">Find the skills that get you <em>hired</em>.</h1>
+    <p>Choose the career you're aiming for and the skills you have. You'll see the jobs that fit you
+      and the skills employers in that career ask for that you don't have yet.</p>
+  </div>
+</section>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+
+    <form class="card" id="form" autocomplete="off">
+      <div class="grid two">
+        <div>
+          <h2><span class="step">1</span>Your target career</h2>
+          <label for="family">Job family</label>
+          <select id="family"><option value="">Not sure yet (show all careers)</option></select>
+          <p class="small muted">Pick one to focus your plan on jobs in that career. Not sure which skills it needs?
+            We'll show what it asks for.</p>
+        </div>
+        <div>
+          <h2><span class="step">2</span>Skills you have</h2>
+          <label>Your skills *</label>
+          <div id="skills"></div>
+          <p class="small muted">Press Enter after each skill. Suggestions come from real job postings.</p>
+          <div id="family-skills" class="picks" hidden>
+            <p class="small" id="picks-title"></p>
+            <div class="chips" id="picks"></div>
+            <p class="small muted" id="picks-note" style="margin:6px 0 0">Tap the ones you already have. You can also leave
+              the box empty and press the button to see what this career asks for.</p>
+          </div>
+        </div>
+      </div>
+      <div class="cv-section">
+        <div class="dropzone" id="cv-drop" tabindex="0" role="button"
+             aria-label="Upload your CV or certificate. Click to choose files, or drag them here.">
+          <svg class="dz-icon" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor"
+               stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>
+            <path d="M12 17v-6"/><path d="M9.5 13.5 12 11l2.5 2.5"/>
+          </svg>
+          <div class="dz-title" id="cv-btn">Upload your CV or certificate</div>
+          <div class="dz-sub">Click to choose files, or drag them here</div>
+          <div class="dz-hint">We find the skills in them and add them above, so you don't have to type everything.</div>
+          <div class="dz-fine">PDF, Word or text · up to 5 MB each · read once to find your skills, never saved</div>
+        </div>
+        <input type="file" id="cv-file" accept=".pdf,.docx,.txt" multiple hidden>
+        <div id="cv-result"></div>
+      </div>
+      <details style="margin-top:12px">
+        <summary class="small" id="details-sum">Save this plan to your profile (optional)</summary>
+        <div class="row">
+          <div><label for="existing">I've been here before</label>
+            <select id="existing"><option value="">I'm new</option></select></div>
+          <div><label for="name">Your name</label>
+            <input id="name" maxlength="120" placeholder="Aisyah Rahman"></div>
+        </div>
+        <div class="row">
+          <div><label for="institution">University or college</label>
+            <input id="institution" list="institution-list" maxlength="160" placeholder="Universiti Brunei Darussalam">
+            <datalist id="institution-list"></datalist></div>
+          <div><label for="programme">Programme</label>
+            <input id="programme" maxlength="160" placeholder="BSc Computer Science"></div>
+          <div><label for="year">Graduation year</label>
+            <input id="year" type="number" min="1990" max="2100" placeholder="2026"></div>
+        </div>
+        <p class="small muted">With a name, your plan is saved so you can come back and track your progress.
+          It is remembered in this browser only, so use the same device to come back.</p>
+      </details>
+      <div class="actions">
+        <button class="btn primary" type="submit" id="go">Show my skill plan</button>
+      </div>
+    </form>
+
+    <p class="small muted" id="acct" hidden style="margin:12px 4px 0">Signed in as <b id="acct-email"></b>.
+      Each plan you make is saved to your account.
+      <a href="#" id="del-acct">Delete my account and data</a></p>
+
+    <div id="status" style="margin-top:16px"></div>
+    <div id="results" hidden>
+      <div class="grid kpis" id="kpis" style="margin-top:16px"></div>
+
+      <div class="grid plan-cols">
+      <div class="card">
+        <div class="card-head"><h2><span class="step">3</span>Skills to learn next</h2></div>
+        <p class="small muted" id="gap-note" style="margin:-6px 0 10px"></p>
+        <div id="gap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2><span class="step">4</span>Jobs that fit you</h2>
+          <span class="small muted"><span class="chip have">you have</span> <span class="chip need">to learn</span></span></div>
+        <p class="small muted" style="margin:0 0 10px">These postings come from employers around the world and are
+          used as a stand-in for the Brunei job market. None of them is located in Brunei.</p>
+        <div id="jobs"></div>
+      </div>
+      </div>
+    </div>
+
+    <div class="card" id="levelup-card" hidden>
+        <div class="card-head"><h2><span class="step">5</span>Level up your resume</h2>
+          <span class="small muted">Workshops, events, courses and certificates for your top missing skills</span></div>
+        <div class="row" style="align-items:center;margin-bottom:10px">
+          <label for="where" style="margin:0;flex:0 0 auto">Show</label>
+          <select id="where" style="max-width:220px">
+            <option value="">Everything</option>
+            <option value="brunei">In Brunei</option>
+            <option value="online">Online</option>
+          </select><span></span>
+        </div>
+        <div id="levelup"></div>
+    </div>
+
+    <div class="card" id="history-card" hidden>
+      <div class="card-head"><h2>Your progress</h2><span class="small muted">Your earlier plans</span></div>
+      <div id="history"></div>
+    </div>
+  </main>
+</div>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+const TOP_N = 8;
+let skillBox, graduateId = null;
+const $ = id => document.getElementById(id);
+const HERO_TITLE = $("greeting").innerHTML;
+
+// Profiles saved from this browser: [{id, key, name}]. On the public website a
+// student can only reopen a profile whose key their own browser kept.
+const STORE = "skillup.profiles";
+const myProfiles = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } };
+function rememberProfile(g) {
+  const list = myProfiles().filter(p => p.id !== g.id);
+  list.unshift({ id: g.id, key: g.access_key || keyFor(g.id), name: g.name });
+  localStorage.setItem(STORE, JSON.stringify(list));
+}
+const keyFor = id => (myProfiles().find(p => p.id === Number(id)) || {}).key || "";
+const keyHeader = id => ({ "X-Profile-Key": keyFor(id) });
+
+skillBox = chipInput($("skills"), { suggestions: [], onChange: () => syncPicks() });   // on screen at once; suggestions follow
+
+// "Not sure which skills?" Tap-to-add skills for the chosen career (or the most asked-for
+// skills overall when no career is chosen yet). Clicking a skill adds or removes it above.
+let popularTop = [], careerSkills = null, picks = [];
+// The skills now in the box, read from the page so a half-typed word isn't turned into a skill.
+const haveSkills = () => [...document.querySelectorAll("#skills .chip")].map(c => c.firstChild.textContent);
+function syncPicks() {
+  const have = new Set(haveSkills());
+  document.querySelectorAll("#picks .pick").forEach(b => {
+    const on = have.has(b.dataset.skill);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+  });
+}
+function renderPicks() {
+  const family = $("family").value;
+  picks = family ? (careerSkills ? careerSkills.skills.map(s => s.skill) : []) : popularTop;
+  $("family-skills").hidden = !picks.length;
+  if (!picks.length) return;
+  $("picks-title").innerHTML = family
+    ? `Employers hiring for <b>${esc(family)}</b> most often ask for:`
+    : "Skills employers ask for most across all careers:";
+  $("picks").innerHTML = picks.map(s => {
+    const info = careerSkills && family ? careerSkills.skills.find(x => x.skill === s) : null;
+    const tip = info ? ` title="Asked for in ${info.postings} of ${careerSkills.postings} postings"` : "";
+    return `<button type="button" class="chip pick" data-skill="${esc(s)}" aria-pressed="false"${tip}>${esc(s)}</button>`;
+  }).join("");
+  syncPicks();
+}
+$("picks").onclick = e => {
+  const b = e.target.closest(".pick");
+  if (!b) return;
+  const have = haveSkills(), s = b.dataset.skill;
+  skillBox.set(have.includes(s) ? have.filter(x => x !== s) : [...have, s]);
+  syncPicks();
+};
+async function loadCareerSkills() {
+  const family = $("family").value;
+  careerSkills = null;
+  if (family) {
+    try { careerSkills = await api(`/api/family-skills?${qs({ family })}`); } catch { careerSkills = null; }
+    if ($("family").value !== family) return;   // the student picked another career meanwhile
+  }
+  renderPicks();
+}
+$("family").onchange = loadCareerSkills;
+
+(async () => {
+  // The full list only loads for an admin (or on your own laptop); students get just their own.
+  const all = await fetch("/api/graduates").then(r => r.ok ? r.json() : []).catch(() => []);
+  const meta = await api("/api/meta");
+  const seen = new Set(all.map(g => g.id));
+  const grads = [...all, ...myProfiles().filter(p => !seen.has(p.id))];
+  skillBox.setSuggestions(meta.popular_skills);
+  popularTop = meta.popular_skills.slice(0, 12);
+  renderPicks();
+  $("family").innerHTML += meta.families.filter(f => f !== "Unclassified")
+    .map(f => `<option>${esc(f)}</option>`).join("");
+  $("existing").innerHTML += grads.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
+  const institutions = new Set(["Universiti Brunei Darussalam", "Universiti Teknologi Brunei",
+    "Universiti Islam Sultan Sharif Ali", "Politeknik Brunei", ...grads.map(g => g.institution).filter(Boolean)]);
+  $("institution-list").innerHTML = [...institutions].map(i => `<option value="${esc(i)}">`).join("");
+  await authReady;
+  if (AUTH.user) return useAccount();
+  const pre = new URLSearchParams(location.search).get("graduate");
+  if (pre) { $("existing").value = pre; await loadGraduate(pre); }
+})();
+
+// Signed in: the account's saved plan loads by itself and every plan is saved to it.
+async function useAccount() {
+  $("existing").parentElement.hidden = true;
+  $("details-sum").textContent = "Your details (saved to your account)";
+  $("acct").hidden = false;
+  $("acct-email").textContent = AUTH.user.email;
+  $("name").value = AUTH.user.name;
+  const { profile } = await api("/api/me/profile");
+  if (profile) await loadGraduate(profile.id);
+  else greet(AUTH.user.name);
+}
+
+$("del-acct").onclick = async e => {
+  e.preventDefault();
+  if (!confirm("Delete your account and your saved plans? This can't be undone.")) return;
+  await api("/api/auth/account", { method: "DELETE" });
+  location.href = "/";
+};
+
+$("existing").onchange = e => loadGraduate(e.target.value);
+
+// CV / certificate upload: the server reads the file in memory, finds skills with the
+// same dictionary used for job descriptions, and they're added here for the student to check.
+const drop = $("cv-drop");
+drop.onclick = () => { if (!drop.classList.contains("busy")) $("cv-file").click(); };
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); drop.click(); } };
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => readFiles([...e.dataTransfer.files]));
+// a file dropped just outside the box would make the browser open it and lose the page
+["dragover", "drop"].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
+$("cv-file").onchange = e => { const files = [...e.target.files]; e.target.value = ""; readFiles(files); };
+
+async function readFiles(files) {
+  if (!files.length || drop.classList.contains("busy")) return;
+  const btn = $("cv-btn"), notes = [];
+  drop.classList.add("busy");
+  for (const f of files) {
+    btn.textContent = `Reading ${f.name}…`;
+    try {
+      const res = await fetch(`/api/cv/extract?${qs({ filename: f.name })}`,
+        { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { notes.push({ error: true, html: `<b>${esc(f.name)}</b>: ${esc(data.detail || "couldn't be read.")}` }); continue; }
+      const have = skillBox.get();
+      const added = data.skills.filter(s => !have.includes(s));
+      skillBox.set([...have, ...added]);
+      syncPicks();
+      const certs = data.certificates.length
+        ? ` Certificates recognised: ${data.certificates.map(c => esc(c.name)).join(", ")}.` : "";
+      notes.push(added.length
+        ? { html: `<b>${esc(f.name)}</b>: added ${added.length} skill${added.length > 1 ? "s" : ""}.${certs}` }
+        : { html: `<b>${esc(f.name)}</b>: no new skills found that employers in the job postings ask for.${certs}` });
+    } catch {
+      notes.push({ error: true, html: `<b>${esc(f.name)}</b>: upload failed. Check your connection and try again.` });
+    }
+  }
+  drop.classList.remove("busy");
+  btn.textContent = "Upload your CV or certificate";
+  $("cv-result").innerHTML = notes.map(n => `<div class="cv-note${n.error ? " error" : ""}">${n.html}</div>`).join("")
+    + (notes.some(n => !n.error) ? '<p class="small muted" style="margin:6px 0 0">Check the skills above and remove any that aren\'t right.</p>' : "");
+}
+
+async function loadGraduate(id) {
+  graduateId = id ? Number(id) : null;
+  if (!graduateId) {
+    $("name").value = $("institution").value = $("programme").value = $("year").value = "";
+    $("greeting").innerHTML = HERO_TITLE;
+    $("history-card").hidden = true;
+    return;
+  }
+  const g = await api(`/api/graduates/${graduateId}`, { headers: keyHeader(graduateId) });
+  $("name").value = g.name; $("institution").value = g.institution; $("programme").value = g.programme;
+  $("year").value = g.graduation_year || ""; $("family").value = g.target_family || "";
+  skillBox.set(g.skills.split(",").map(s => s.trim()).filter(Boolean));
+  await loadCareerSkills();
+  greet(g.name);
+  showHistory(g.history);
+}
+
+const greet = name => $("greeting").innerHTML = `Hello, <em>${esc(name.trim().split(/\s+/)[0])}</em>`;
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const skills = skillBox.get();
+  if (!skills.length) {
+    // No skills yet: show what the chosen career asks for instead of stopping.
+    if (!$("family").value) return toast("Pick a career, or add at least one skill you have.", true);
+    return showCareerSkills($("family").value);
+  }
+  const name = $("name").value.trim() || (AUTH.user ? AUTH.user.name : "");
+  let gid = graduateId;
+  if (name) {
+    const body = { name, programme: $("programme").value.trim(), institution: $("institution").value.trim(),
+      graduation_year: $("year").value ? Number($("year").value) : null,
+      target_family: $("family").value, skills: skills.join(", ") };
+    const g = gid ? await api(`/api/graduates/${gid}`, { method: "PUT", body, headers: keyHeader(gid) })
+                  : await api("/api/graduates", { method: "POST", body });
+    if (!AUTH.user) rememberProfile(g);   // signed-in students are recognised by their account instead
+    if (!gid) {
+      gid = graduateId = g.id;
+      $("existing").innerHTML += `<option value="${g.id}">${esc(g.name)}</option>`;
+      $("existing").value = g.id;
+    }
+    greet(g.name);
+  }
+  await run(skills.join(", "), gid);
+  if (gid) showHistory((await api(`/api/graduates/${gid}`, { headers: keyHeader(gid) })).history);
+};
+
+// For a student who has no skills to enter yet: the skills this career asks for, as "skills to learn".
+async function showCareerSkills(family) {
+  let d = careerSkills && careerSkills.family === family ? careerSkills : null;
+  if (!d) {
+    try { d = await api(`/api/family-skills?${qs({ family })}`); }
+    catch { return toast("Couldn't load the skills for this career. Try again.", true); }
+  }
+  const n = d.postings, top = d.skills[0];
+  $("status").innerHTML = "";
+  $("results").hidden = false;
+  $("kpis").innerHTML =
+    kpi("Postings in this career", n, family) +
+    kpi("Asked for most", top.skill, `In ${top.postings} of ${n} postings`) +
+    kpi("Different skills asked for", d.distinct_skills, "Across these postings");
+  $("gap-note").textContent = `How many of the ${n} postings in this career ask for each skill. ` +
+    `Tap the ones you already have above, then press the button again to see jobs that fit you.`;
+  $("gap").innerHTML = d.skills.slice(0, 10).map(g => `
+    <div class="gap-row"><span>${esc(g.skill)}</span>
+      <div class="bar"><span style="width:${g.postings / n * 100}%"></span></div>
+      <span class="num muted">${g.postings}/${n}</span></div>`).join("");
+  $("jobs").innerHTML = `<p class="muted">Add the skills you already have in step 2 to see the jobs that fit you.</p>`;
+  levelUp(d.skills.slice(0, 5).map(g => g.skill));
+}
+
+async function run(skills, gid) {
+  const family = $("family").value;
+  const out = await api("/api/recommend", { method: "POST", headers: gid ? keyHeader(gid) : {}, body: {
+    skills, technique: "enriched", top_n: TOP_N, families: family ? [family] : [], graduate_id: gid } });
+
+  $("status").innerHTML = out.unknown_skills.length ? `<div class="banner warn">We couldn't find these
+    in any job posting, so they weren't used: ${out.unknown_skills.map(u => `<b>${esc(u.skill)}</b>${
+    u.suggestions.length ? ` (did you mean ${u.suggestions.map(esc).join(", ")}?)` : ""}`).join("; ")}</div>` : "";
+
+  const n = out.results.length;
+  if (!n) {
+    $("results").hidden = true;
+    $("levelup-card").hidden = true;
+    $("status").innerHTML += `<div class="card empty">No jobs${family ? " in this career" : ""} ask for these
+      skills yet. Try adding more skills${family ? " or choosing another career" : ""}.</div>`;
+    return;
+  }
+  $("results").hidden = false;
+  const top = out.skill_gap[0];
+  $("kpis").innerHTML =
+    kpi("Matching jobs", n, family || "All careers") +
+    kpi("Best match", `${Math.round(out.results[0].score * 100)}%`, out.results[0].title) +
+    kpi("Learn first", top ? top.skill : "Nothing missing",
+        top ? `Asked for by ${top.needed_by_jobs} of ${n} jobs` : "You have every skill these jobs list");
+
+  $("gap-note").textContent = `How many of your ${n} matching jobs ask for each skill`;
+  $("gap").innerHTML = out.skill_gap.length ? out.skill_gap.slice(0, 10).map(g => `
+    <div class="gap-row"><span>${esc(g.skill)}</span>
+      <div class="bar"><span style="width:${g.needed_by_jobs / n * 100}%"></span></div>
+      <span class="num muted">${g.needed_by_jobs}/${n}</span></div>`).join("")
+    : '<p class="muted">You already have every skill these jobs list.</p>';
+
+  levelUp(out.skill_gap.slice(0, 5).map(g => g.skill));
+
+  $("jobs").innerHTML = out.results.map(r => `
+    <div class="result">
+      <div class="result-head">
+        <div><span class="result-title">${esc(r.title)}</span>
+          <div class="small muted">${esc(r.company)}${r.location ? " · " + esc(r.location) : ""}</div></div>
+        <div style="text-align:right"><div class="result-title">${Math.round(r.score * 100)}%</div>
+          <span class="badge ${bandClass(r.relevance)}">${esc(r.relevance)}</span></div>
+      </div>
+      <div class="chips" style="margin-top:8px">${r.matched_skills.map(s => `<span class="chip have">${esc(s)}</span>`).join("")}${
+        r.missing_skills.map(s => `<span class="chip need">${esc(s)}</span>`).join("")}</div>
+      <details><summary class="small">Why does this job match me?</summary>
+        <p class="small muted" style="margin:8px 0 4px">How much each of your skills adds to the match</p>
+        ${r.contributions.map(c => `<div class="gap-row"><span>${esc(c.skill)}</span>
+          <div class="bar"><span style="width:${c.share_of_score * 100}%"></span></div>
+          <span class="num muted">${Math.round(c.share_of_score * 100)}%</span></div>`).join("")}
+      </details>
+      ${r.url ? `<p class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener">View the job posting ↗</a></p>` : ""}
+    </div>`).join("");
+}
+
+let opportunityGroups = [];
+async function levelUp(skills) {
+  $("levelup-card").hidden = !skills.length;
+  if (!skills.length) return;
+  opportunityGroups = (await api(`/api/opportunities?${qs({ skills })}`)).groups;
+  renderLevelUp();
+}
+$("where").onchange = () => renderLevelUp();
+
+function renderLevelUp() {
+  const where = $("where").value;
+  const keep = o => !where || (o.location || "").toLowerCase().includes(where);
+  $("levelup").innerHTML = opportunityGroups.map(g => ({ ...g, items: g.items.filter(keep) })).map(g => `
+    <div class="result"><div class="result-title" style="text-transform:capitalize">${esc(g.skill)}</div>
+      ${g.items.length ? "" : `<p class="small muted" style="margin:6px 0 0">Nothing ${where === "brunei" ? "in Brunei" : "online"}
+        is listed for this skill yet. Try "Everything".</p>`}
+      ${g.items.map(o => `<div class="opp"><div><a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.title)} ↗</a>
+          <div class="small muted">${esc(o.provider)}${o.location ? " · " + esc(o.location) : ""}${o.note ? " · " + esc(o.note) : ""}</div></div>
+        <span class="badge ${o.curated ? "strong" : "weak-neutral"}">${esc(o.type || "Opportunity")}</span></div>`).join("")}
+    </div>`).join("") + `<p class="small muted" style="margin-top:10px">Links marked "Find…" are searches,
+    not endorsements. Check dates, cost and whether a certificate is issued before you sign up.</p>`;
+}
+
+const kpi = (label, value, hint) => `<div class="card kpi"><div class="label">${esc(label)}</div>
+  <div class="value">${esc(value)}</div><div class="hint">${esc(hint)}</div></div>`;
+
+function showHistory(history) {
+  $("history-card").hidden = !history.length;
+  $("history").innerHTML = history.map(h => `
+    <div class="result"><div class="result-head"><b>${fmtDate(h.created_at)}</b>
+      <span class="small muted">${h.results.length} matching jobs</span></div>
+      <p class="small muted" style="margin:6px 0 2px">Skills you had</p>${chips(h.skills.split(",").map(s => s.trim()).filter(Boolean), "have")}
+      <p class="small muted" style="margin:6px 0 2px">Skills to learn</p>${chips(h.skill_gap.slice(0, 6).map(g => g.skill), "need")}
+    </div>`).join("");
+}
+</script>
+</body>
+</html>

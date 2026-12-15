@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Graduate records · SkillUp</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=12">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <div class="card-head">
+      <div><h1>Graduate records</h1>
+        <p class="subtitle" style="margin:0">Every graduate entered, with their recommendation history.</p></div>
+      <a class="btn primary" href="/plan">+ New graduate</a>
+    </div>
+    <div style="height:16px"></div>
+    <div class="grid side">
+      <div class="card">
+        <input id="search" placeholder="Search by name, programme or skill">
+        <div class="table-wrap" id="list" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="detail"><div class="empty">Select a graduate to see their record.</div></div>
+    </div>
+  </main>
+</div>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+let grads = [], selected = null;
+const $ = id => document.getElementById(id);
+
+async function load() {
+  grads = await api("/api/graduates");
+  renderList();
+  const pre = selected ?? new URLSearchParams(location.search).get("id");
+  if (pre && grads.some(g => g.id == pre)) show(Number(pre));
+}
+
+function renderList() {
+  const q = $("search").value.toLowerCase();
+  const rows = grads.filter(g => `${g.name} ${g.programme} ${g.skills}`.toLowerCase().includes(q));
+  $("list").innerHTML = rows.length ? `<table><thead><tr><th>Name</th><th>Programme</th><th class="num">Runs</th></tr></thead>
+    <tbody>${rows.map(g => `<tr class="clickable ${g.id === selected ? "selected" : ""}" onclick="show(${g.id})">
+      <td>${esc(g.name)}<div class="small muted">${esc(g.institution)}</div></td>
+      <td>${esc(g.programme)}</td><td class="num">${g.runs}</td></tr>`).join("")}</tbody></table>`
+    : '<div class="empty">No graduates found.</div>';
+}
+$("search").oninput = renderList;
+
+async function show(id) {
+  selected = id; renderList();
+  history.replaceState(null, "", `/graduates?id=${id}`);
+  const g = await api(`/api/graduates/${id}`);
+  $("detail").innerHTML = `
+    <div class="card-head"><div><h2>${esc(g.name)}</h2>
+      <div class="small muted">${esc(g.programme)}${g.institution ? " · " + esc(g.institution) : ""}
+        ${g.graduation_year ? " · class of " + g.graduation_year : ""}</div></div>
+      <div class="actions" style="margin:0">
+        <a class="btn primary small" href="/plan?graduate=${g.id}">Edit / run again</a>
+        <button class="btn bad small" onclick="removeGraduate(${g.id})">Delete</button></div></div>
+    <p><b>Target family:</b> ${esc(g.target_family || "Any")}</p>
+    <h3>Skills</h3>${chips(g.skills.split(",").map(s => s.trim()).filter(Boolean))}
+    <h3 style="margin-top:18px">Recommendation history (${g.history.length})</h3>
+    ${g.history.length ? g.history.map(r => `
+      <div class="result">
+        <div class="result-head"><b>Run #${r.id}</b><span class="small muted">${fmtDate(r.created_at)} · ${esc(r.technique)} · top ${r.top_n}</span></div>
+        <table style="margin-top:8px"><tbody>${r.results.slice(0, 5).map((x, i) => `<tr>
+          <td class="muted">#${i + 1}</td><td>${esc(x.title)}<div class="small muted">${esc(x.onet_family)}</div></td>
+          <td style="width:160px">${scoreBar(x.score)}</td></tr>`).join("") || '<tr><td class="muted">No matches</td></tr>'}</tbody></table>
+        <h3 style="margin-top:10px">Skills to acquire</h3>${chips(r.skill_gap.slice(0, 10).map(s => s.skill), "need")}
+      </div>`).join("") : '<div class="empty">No runs yet.</div>'}`;
+}
+
+async function removeGraduate(id) {
+  const g = grads.find(x => x.id === id);
+  if (!confirm(`Delete ${g.name} and their recommendation history? This cannot be undone.`)) return;
+  await api(`/api/graduates/${id}`, { method: "DELETE" });
+  toast(`${g.name} deleted.`);
+  selected = null;
+  history.replaceState(null, "", "/graduates");
+  $("detail").innerHTML = '<div class="empty">Select a graduate to see their record.</div>';
+  load();
+}
+load();
+</script>
+</body>
+</html>

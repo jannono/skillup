@@ -1,0 +1,10 @@
+step,rows_before,rows_after,rows_removed,note
+Load raw dataset,9919,9919,0,21 columns
+Remove missing / empty Keywords,9919,7646,2273,Imputation would invent skills
+Remove non-skill keyword tags,7646,6745,901,62 noise tags removed; postings left with none dropped
+Keep English-language postings,6745,5085,1660,TF-IDF terms are only comparable within one language
+Keep non-manager (entry-level) postings,5085,4040,1045,Seniority in ['non_manager']
+Remove duplicate postings,4040,2959,1081,"Duplicate URL, or identical title + skill set"
+Remove keyword-count outliers,2959,2900,59,IQR rule (k=3.0): keep 1 to 9 keywords
+Extract skills from Description,2900,2900,0,331-phrase dictionary; mean skills per posting 2.2 -> 6.7
+Final matching pool,2900,2900,0,

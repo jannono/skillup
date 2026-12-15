@@ -1,0 +1,11 @@
+profile_id,graduate_profile,skills,target_onet_families
+P01,Computer Science graduate (software),"python, java, sql, git, software development, object-oriented programming",Computer and Mathematical
+P02,Data Analytics graduate,"python, sql, data analysis, statistics, machine learning, tableau, excel",Computer and Mathematical|Business and Financial Operations
+P03,Cybersecurity graduate,"network security, linux, firewalls, cybersecurity, incident response, python",Computer and Mathematical
+P04,Accounting and Finance graduate,"accounting, financial reporting, excel, auditing, sap, budgeting",Business and Financial Operations
+P05,Mechanical Engineering graduate,"cad, solidworks, mechanical engineering, matlab, manufacturing, project management",Architecture and Engineering
+P06,Electrical and Electronic Engineering graduate,"electronics, embedded systems, c, matlab, circuit design, automotive",Architecture and Engineering
+P07,Business Administration graduate,"project management, communication, microsoft office, sales, customer service, marketing",Business and Financial Operations|Sales and Related|Office and Administrative Support
+P08,Marketing and Media graduate,"digital marketing, social media, content creation, seo, adobe photoshop, communication","Arts, Design, Entertainment, Sports, and Media|Sales and Related|Business and Financial Operations"
+P09,Supply Chain and Logistics graduate,"logistics, supply chain management, procurement, sap, excel, inventory management",Business and Financial Operations|Transportation and Material Moving|Production
+P10,Cloud and DevOps graduate,"aws, docker, kubernetes, linux, ci/cd, python",Computer and Mathematical

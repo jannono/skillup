@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -49,10 +49,10 @@ SKILL_COLUMNS = {"skills_enriched", "skills_keywords"}
 # Unset (e.g. on your own laptop) everything stays open, as before.
 ADMIN_PAGES = {p for p in PAGES if p not in ("/", "/plan", "/login")} | {"/docs", "/redoc", "/openapi.json"}
 STUDENT_API = {("GET", "/api/meta"), ("POST", "/api/recommend"), ("GET", "/api/opportunities"),
-               ("GET", "/api/family-skills"),
-               ("POST", "/api/graduates"), ("POST", "/api/cv/extract"),
+               ("GET", "/api/family-skills"), ("POST", "/api/graduates"), ("POST", "/api/cv/extract"),
                ("GET", "/api/auth/config"), ("GET", "/api/auth/me"), ("POST", "/api/auth/google"),
-               ("POST", "/api/auth/signup"), ("POST", "/api/auth/login"), ("POST", "/api/auth/logout"), ("DELETE", "/api/auth/account"), ("GET", "/api/me/profile")}
+               ("POST", "/api/auth/signup"), ("POST", "/api/auth/login"), ("POST", "/api/auth/logout"),
+               ("DELETE", "/api/auth/account"), ("GET", "/api/me/profile")}
 OWN_PROFILE = re.compile(r"^/api/graduates/\d+$")   # GET / PUT with the profile's key
 
 
@@ -60,10 +60,21 @@ def admin_password() -> str:
     return os.environ.get("SKILLUP_ADMIN_PASSWORD", "")
 
 
+def admin_email() -> str:
+    """The e-mail of the account that is the administrator (SKILLUP_ADMIN_EMAIL), lower case, or ''."""
+    return os.environ.get("SKILLUP_ADMIN_EMAIL", "").strip().lower()
+
+
 def is_admin(request: Request) -> bool:
-    password = admin_password()
-    if not password:
+    email, password = admin_email(), admin_password()
+    if not email and not password:
         return True
+    if email:
+        user = current_user(request)   # the signed-in account from the login cookie
+        if user and (user.get("email") or "").strip().lower() == email:
+            return True
+    if not password:
+        return False
     auth = request.headers.get("authorization", "")
     if not auth.lower().startswith("basic "):
         return False
@@ -176,8 +187,10 @@ def create_app() -> FastAPI:
         path = request.url.path.rstrip("/") or "/"
         request.state.admin = is_admin(request)
         if not request.state.admin:
-            if path in ADMIN_PAGES:   # the browser shows its own login box
-                return Response("Admin login required.", 401,
+            if path in ADMIN_PAGES:
+                if admin_email():     # sign in with the administrator account on the login page
+                    return RedirectResponse("/login", status_code=302)
+                return Response("Admin login required.", 401,   # the browser shows its own login box
                                 headers={"WWW-Authenticate": 'Basic realm="SkillUp admin"'})
             if path.startswith("/api/") and not student_may_call(request.method, path):
                 return JSONResponse({"detail": "admin login required"}, 401)

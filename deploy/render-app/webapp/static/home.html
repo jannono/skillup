@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkillUp · Find the skills that get you hired</title>
+  <meta name="description" content="SkillUp compares your skills with real job postings and shows the jobs that fit you and the skills to learn next.">
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=12">
+</head>
+<body data-mode="student" class="home">
+<section class="hero">
+  <div class="hero-inner">
+    <h1>Know which skills to build <em>next</em>.</h1>
+    <p>SkillUp compares the skills you have with real entry-level job postings. You see the jobs that fit you
+      and the skills employers ask for that you don't have yet.</p>
+    <div class="hero-cta">
+      <a class="btn primary big" href="/plan" id="cta-main">Make my skill plan</a>
+      <a class="btn ghost big" href="/login?mode=signup" id="cta-account">Create a free account</a>
+    </div>
+    <p class="hero-fine" id="hero-fine">No account needed to start.</p>
+  </div>
+</section>
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <main class="main">
+
+    <div class="grid stats" id="stats">
+      <div class="card stat"><div class="stat-value" id="s-jobs">&nbsp;</div><div class="label">entry-level job postings analysed</div></div>
+      <div class="card stat"><div class="stat-value" id="s-families">&nbsp;</div><div class="label">job families to choose from</div></div>
+      <div class="card stat"><div class="stat-value">Private</div><div class="label">your CV is read once to find skills, never saved</div></div>
+    </div>
+
+    <section class="section" aria-labelledby="how">
+      <h2 id="how" class="section-title">How it works</h2>
+      <ol class="steps">
+        <li><span class="step big">1</span><h3>Pick your career</h3>
+          <p>Choose the job family you're aiming for, or leave it open to see every career.</p></li>
+        <li><span class="step big">2</span><h3>Add your skills</h3>
+          <p>Type them in, or upload your CV or a certificate and we find the skills in it for you.</p></li>
+        <li><span class="step big">3</span><h3>See your skill gap</h3>
+          <p>You get the jobs that fit you best, and the skills those jobs ask for that you're missing.</p></li>
+        <li><span class="step big">4</span><h3>Level up</h3>
+          <p>Find workshops, events, courses and certificates for your top missing skills, in Brunei or online.</p></li>
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="get">
+      <h2 id="get" class="section-title">What you get</h2>
+      <div class="grid features">
+        <div class="card feature"><h3>Jobs that fit you</h3>
+          <p>Each job is scored against your skills, with the skills you already have marked, so you see why it matches.</p></div>
+        <div class="card feature"><h3>Skills to learn next</h3>
+          <p>The skills missing from your profile, ordered by how many of your best-fit jobs ask for them.</p></div>
+        <div class="card feature"><h3>Ways to close the gap</h3>
+          <p>Short courses, workshops and certificates for each missing skill. You can filter them to Brunei or online.</p></div>
+        <div class="card feature"><h3>Your progress</h3>
+          <p>With an account, your plan is saved and each new plan is added to your history, so you can see the gap shrink.</p></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="skills" id="skills-section" hidden>
+      <h2 id="skills" class="section-title">Skills employers ask for most</h2>
+      <p class="muted" style="margin-top:-4px">Across all the postings in SkillUp. Do you have them?</p>
+      <div class="chips big-chips" id="top-skills"></div>
+    </section>
+
+    <section class="band" aria-labelledby="ready">
+      <div>
+        <h2 id="ready">Ready to see your skill gap?</h2>
+        <p>Start with the skills you have today.</p>
+      </div>
+      <div class="hero-cta">
+        <a class="btn primary big" href="/plan" id="cta-band">Make my skill plan</a>
+        <a class="btn ghost-dark big" href="/login?mode=login" id="login-band">Log in</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="/static/js/common.js?v=11"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+authReady.then(() => {
+  if (AUTH.user) {   // already signed in: send them straight to their plan
+    $("cta-main").textContent = "Go to my skill plan";
+    $("cta-account").hidden = true;
+    $("hero-fine").hidden = true;
+    $("cta-band").textContent = "Go to my skill plan";
+    $("login-band").hidden = true;
+  } else {
+    $("cta-account").href = "/login?mode=signup";
+  }
+});
+
+(async () => {
+  try {
+    const meta = await fetch("/api/meta").then(r => r.json());
+    $("s-jobs").textContent = meta.counts.jobs.toLocaleString();
+    $("s-families").textContent = meta.families.filter(f => f !== "Unclassified").length;
+    const top = meta.popular_skills.slice(0, 18);
+    if (top.length) {
+      $("top-skills").innerHTML = top.map(s => `<span class="chip">${esc(s)}</span>`).join("");
+      $("skills-section").hidden = false;
+    }
+  } catch {   // the numbers are a bonus: the page works without them
+    $("stats").hidden = true;
+  }
+})();
+</script>
+</body>
+</html>
