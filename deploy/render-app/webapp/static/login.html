@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Log in · SkillUp</title>
+  <title>Log in Â· SkillUp</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
   <link rel="stylesheet" href="/static/css/app.css?v=12">
 </head>
@@ -54,7 +54,7 @@
       come back to them. You can delete it, and everything saved with it, from your skill plan page.</p>
   </main>
 </div>
-<script src="/static/js/common.js?v=11"></script>
+<script src="/static/js/common.js?v=12"></script>
 <script>
 const $ = id => document.getElementById(id);
 let signup = new URLSearchParams(location.search).get("mode") === "signup";
@@ -68,7 +68,7 @@ function setMode(isSignup) {
   $("password").autocomplete = signup ? "new-password" : "current-password";
   $("auth-submit").textContent = signup ? "Create my account" : "Log in";
   $("auth-error").hidden = true;
-  document.title = (signup ? "Sign up" : "Log in") + " · SkillUp";
+  document.title = (signup ? "Sign up" : "Log in") + " Â· SkillUp";
   $("title").textContent = signup ? "Create your account" : "Welcome back";
   $("lead").textContent = signup
     ? "Make an account to save your skill plan and come back to it from any device."

@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My skill plan · SkillUp</title>
+  <title>My skill plan Â· SkillUp</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
   <link rel="stylesheet" href="/static/css/app.css?v=12">
 </head>
@@ -52,7 +52,7 @@
           <div class="dz-title" id="cv-btn">Upload your CV or certificate</div>
           <div class="dz-sub">Click to choose files, or drag them here</div>
           <div class="dz-hint">We find the skills in them and add them above, so you don't have to type everything.</div>
-          <div class="dz-fine">PDF, Word or text · up to 5 MB each · read once to find your skills, never saved</div>
+          <div class="dz-fine">PDF, Word or text Â· up to 5 MB each Â· read once to find your skills, never saved</div>
         </div>
         <input type="file" id="cv-file" accept=".pdf,.docx,.txt" multiple hidden>
         <div id="cv-result"></div>
@@ -74,8 +74,8 @@
           <div><label for="year">Graduation year</label>
             <input id="year" type="number" min="1990" max="2100" placeholder="2026"></div>
         </div>
-        <p class="small muted">With a name, your plan is saved so you can come back and track your progress.
-          It is remembered in this browser only, so use the same device to come back.</p>
+        <p class="small muted">Without signing in, your plan is worked out for this visit only and is not stored on the website.
+          Sign in to save your plan to your account, so you can come back and track your progress.</p>
       </details>
       <div class="actions">
         <button class="btn primary" type="submit" id="go">Show my skill plan</button>
@@ -127,7 +127,7 @@
     </div>
   </main>
 </div>
-<script src="/static/js/common.js?v=11"></script>
+<script src="/static/js/common.js?v=12"></script>
 <script>
 const TOP_N = 8;
 let skillBox, graduateId = null;
@@ -206,6 +206,7 @@ $("family").onchange = loadCareerSkills;
   $("family").innerHTML += meta.families.filter(f => f !== "Unclassified")
     .map(f => `<option>${esc(f)}</option>`).join("");
   $("existing").innerHTML += grads.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
+  $("existing").parentElement.hidden = !grads.length;   // nothing to pick from for a visitor who has no saved plan
   const institutions = new Set(["Universiti Brunei Darussalam", "Universiti Teknologi Brunei",
     "Universiti Islam Sultan Sharif Ali", "Politeknik Brunei", ...grads.map(g => g.institution).filter(Boolean)]);
   $("institution-list").innerHTML = [...institutions].map(i => `<option value="${esc(i)}">`).join("");
@@ -253,7 +254,7 @@ async function readFiles(files) {
   const btn = $("cv-btn"), notes = [];
   drop.classList.add("busy");
   for (const f of files) {
-    btn.textContent = `Reading ${f.name}…`;
+    btn.textContent = `Reading ${f.name}â€¦`;
     try {
       const res = await fetch(`/api/cv/extract?${qs({ filename: f.name })}`,
         { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } });
@@ -313,8 +314,9 @@ $("form").onsubmit = async e => {
       target_family: $("family").value, skills: skills.join(", ") };
     const g = gid ? await api(`/api/graduates/${gid}`, { method: "PUT", body, headers: keyHeader(gid) })
                   : await api("/api/graduates", { method: "POST", body });
-    if (!AUTH.user) rememberProfile(g);   // signed-in students are recognised by their account instead
-    if (!gid) {
+    // A public visitor gets no stored record (g.id is null): the plan stays in this browser only.
+    if (!AUTH.user && g.id) rememberProfile(g);   // signed-in students are recognised by their account instead
+    if (!gid && g.id) {
       gid = graduateId = g.id;
       $("existing").innerHTML += `<option value="${g.id}">${esc(g.name)}</option>`;
       $("existing").value = g.id;
@@ -387,7 +389,7 @@ async function run(skills, gid) {
     <div class="result">
       <div class="result-head">
         <div><span class="result-title">${esc(r.title)}</span>
-          <div class="small muted">${esc(r.company)}${r.location ? " · " + esc(r.location) : ""}</div></div>
+          <div class="small muted">${esc(r.company)}${r.location ? " Â· " + esc(r.location) : ""}</div></div>
         <div style="text-align:right"><div class="result-title">${Math.round(r.score * 100)}%</div>
           <span class="badge ${bandClass(r.relevance)}">${esc(r.relevance)}</span></div>
       </div>
@@ -399,7 +401,7 @@ async function run(skills, gid) {
           <div class="bar"><span style="width:${c.share_of_score * 100}%"></span></div>
           <span class="num muted">${Math.round(c.share_of_score * 100)}%</span></div>`).join("")}
       </details>
-      ${r.url ? `<p class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener">View the job posting ↗</a></p>` : ""}
+      ${r.url ? `<p class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener">View the job posting â†—</a></p>` : ""}
     </div>`).join("");
 }
 
@@ -419,10 +421,10 @@ function renderLevelUp() {
     <div class="result"><div class="result-title" style="text-transform:capitalize">${esc(g.skill)}</div>
       ${g.items.length ? "" : `<p class="small muted" style="margin:6px 0 0">Nothing ${where === "brunei" ? "in Brunei" : "online"}
         is listed for this skill yet. Try "Everything".</p>`}
-      ${g.items.map(o => `<div class="opp"><div><a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.title)} ↗</a>
-          <div class="small muted">${esc(o.provider)}${o.location ? " · " + esc(o.location) : ""}${o.note ? " · " + esc(o.note) : ""}</div></div>
+      ${g.items.map(o => `<div class="opp"><div><a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.title)} â†—</a>
+          <div class="small muted">${esc(o.provider)}${o.location ? " Â· " + esc(o.location) : ""}${o.note ? " Â· " + esc(o.note) : ""}</div></div>
         <span class="badge ${o.curated ? "strong" : "weak-neutral"}">${esc(o.type || "Opportunity")}</span></div>`).join("")}
-    </div>`).join("") + `<p class="small muted" style="margin-top:10px">Links marked "Find…" are searches,
+    </div>`).join("") + `<p class="small muted" style="margin-top:10px">Links marked "Findâ€¦" are searches,
     not endorsements. Check dates, cost and whether a certificate is issued before you sign up.</p>`;
 }
 

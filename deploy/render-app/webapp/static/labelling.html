@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Relevance labelling · SkillUp</title>
+  <title>Relevance labelling Â· SkillUp</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
   <link rel="stylesheet" href="/static/css/app.css?v=12">
 </head>
@@ -43,7 +43,7 @@
     </div>
   </main>
 </div>
-<script src="/static/js/common.js?v=11"></script>
+<script src="/static/js/common.js?v=12"></script>
 <script>
 const $ = id => document.getElementById(id);
 let profiles = [], current = null, items = [];
@@ -60,14 +60,14 @@ function renderProfiles() {
   const done = profiles.reduce((a, p) => a + p.labelled, 0), total = profiles.reduce((a, p) => a + p.total, 0);
   $("bar").style.width = total ? `${(done / total) * 100}%` : "0";
   $("progress-text").textContent = `${done} of ${total} pooled postings labelled` +
-    (done < total ? " — evaluation uses proxy labels until all are done." : " — complete, evaluation uses your labels.");
+    (done < total ? " â€” evaluation uses proxy labels until all are done." : " â€” complete, evaluation uses your labels.");
   $("profiles").innerHTML = profiles.map(p => `
     <button class="${p.profile_id === current ? "active" : ""}" onclick="pick('${p.profile_id}')">
-      <b>${esc(p.profile_id)}</b> · ${esc(p.graduate_profile)}
+      <b>${esc(p.profile_id)}</b> Â· ${esc(p.graduate_profile)}
       <div class="progress" style="margin-top:6px"><span style="width:${p.total ? (p.labelled / p.total) * 100 : 0}%"></span></div>
       <span class="small muted">${p.labelled}/${p.total} labelled</span></button>`).join("");
   const p = profiles.find(x => x.profile_id === current);
-  if (p) $("profile-head").innerHTML = `<h2>${esc(p.profile_id)} · ${esc(p.graduate_profile)}</h2>
+  if (p) $("profile-head").innerHTML = `<h2>${esc(p.profile_id)} Â· ${esc(p.graduate_profile)}</h2>
     <h3>Graduate skills</h3>${chips(p.skills.split(",").map(s => s.trim()), "have")}
     <p class="small muted" style="margin-top:8px">Target families: ${esc(p.target_onet_families.split("|").join(", "))}</p>`;
 }
@@ -79,14 +79,14 @@ function renderItems() {
     <div class="label-card ${j.relevant === 1 ? "yes" : j.relevant === 0 ? "no" : ""}" id="j-${j.job_id}">
       <div>
         <b>${esc(j.title)}</b>
-        <div class="small muted">${esc(j.onet_occupation)} · ${esc(j.onet_family)}</div>
+        <div class="small muted">${esc(j.onet_occupation)} Â· ${esc(j.onet_family)}</div>
         <div style="margin-top:6px" class="chips">${splitSkills(j.skills).map(s =>
           `<span class="chip ${mine.has(s) ? "have" : ""}">${esc(s)}</span>`).join("")}</div>
-        ${j.url ? `<a class="small" href="${esc(j.url)}" target="_blank" rel="noopener">Open posting ↗</a>` : ""}
+        ${j.url ? `<a class="small" href="${esc(j.url)}" target="_blank" rel="noopener">Open posting â†—</a>` : ""}
       </div>
       <div class="label-buttons">
-        <button class="btn good small" onclick="label(${j.job_id}, 1)" ${j.relevant === 1 ? "disabled" : ""}>✓ Relevant</button>
-        <button class="btn bad small" onclick="label(${j.job_id}, 0)" ${j.relevant === 0 ? "disabled" : ""}>✗ Not relevant</button>
+        <button class="btn good small" onclick="label(${j.job_id}, 1)" ${j.relevant === 1 ? "disabled" : ""}>âœ“ Relevant</button>
+        <button class="btn bad small" onclick="label(${j.job_id}, 0)" ${j.relevant === 0 ? "disabled" : ""}>âœ— Not relevant</button>
         ${j.relevant !== null ? `<button class="btn small" onclick="label(${j.job_id}, null)">Clear</button>` : ""}
       </div>
     </div>`).join("") : '<div class="empty">Nothing to show for this filter.</div>';

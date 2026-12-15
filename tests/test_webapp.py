@@ -1,6 +1,7 @@
 """End-to-end API tests for the website, on the synthetic fixtures and a
 temporary SQLite database."""
 
+import base64
 import time
 
 import pandas as pd
@@ -184,33 +185,37 @@ def test_public_mode_locks_admin_and_other_profiles(client, monkeypatch):
     # students: plan page and its API work without a login
     assert client.get("/").status_code == 200
     assert client.get("/api/meta").status_code == 200
-    mine = client.post("/api/graduates", json=GRAD).json()
-    key = {"X-Profile-Key": mine["access_key"]}
-    assert client.post("/api/recommend", json={"skills": "python", "graduate_id": mine["id"]},
-                       headers=key).status_code == 200
-    assert len(client.get(f"/api/graduates/{mine['id']}", headers=key).json()["history"]) == 1
-    assert client.put(f"/api/graduates/{mine['id']}", json=GRAD, headers=key).status_code == 200
 
-    # someone else's profile: hidden without its key
-    other = client.post("/api/graduates", json={**GRAD, "name": "Hafiz"}).json()
-    assert client.get(f"/api/graduates/{other['id']}").status_code == 404
-    assert client.get(f"/api/graduates/{other['id']}", headers=key).status_code == 404
-    assert client.put(f"/api/graduates/{other['id']}", json=GRAD, headers=key).status_code == 404
-    assert client.post("/api/recommend", json={"skills": "python", "graduate_id": other["id"]},
-                       headers=key).status_code == 404
+    # a public visitor's plan and runs are not written to the server
+    guest = client.post("/api/graduates", json=GRAD).json()
+    assert guest["id"] is None and guest["stored"] is False
+    assert client.post("/api/recommend", json={"skills": "python"}).json()["run_id"] is None
+
+    # a signed-in student's profile is kept, and only that student (or the admin) can open it
+    assert login_as(client, monkeypatch, "mei").status_code == 200
+    mine = client.post("/api/graduates", json=GRAD).json()
+    assert client.post("/api/recommend", json={"skills": "python", "graduate_id": mine["id"]}).status_code == 200
+    assert len(client.get(f"/api/graduates/{mine['id']}").json()["history"]) == 1
+    assert client.put(f"/api/graduates/{mine['id']}", json=GRAD).status_code == 200
+    client.post("/api/auth/logout")
+    assert client.get(f"/api/graduates/{mine['id']}").status_code == 404          # anonymous: not theirs
+    assert login_as(client, monkeypatch, "hafiz").status_code == 200
+    assert client.get(f"/api/graduates/{mine['id']}").status_code == 404          # someone else's
+    assert client.post("/api/recommend", json={"skills": "python", "graduate_id": mine["id"]}).status_code == 404
+    client.post("/api/auth/logout")
 
     # project tools need the password
     page = client.get("/dashboard")
     assert page.status_code == 401 and "Basic" in page.headers["www-authenticate"]
     api = client.get("/api/graduates")
     assert api.status_code == 401 and "www-authenticate" not in api.headers   # no popup on the plan page
-    assert client.delete(f"/api/graduates/{other['id']}").status_code == 401
+    assert client.delete(f"/api/graduates/{mine['id']}").status_code == 401
     assert client.post("/api/jobs", json={"title": "x"}).status_code == 401
     assert client.get("/docs").status_code == 401
     assert client.get("/dashboard", auth=("admin", "wrong")).status_code == 401
     assert client.get("/dashboard", auth=admin).status_code == 200
-    assert len(client.get("/api/graduates", auth=admin).json()) == 2
-    assert client.get(f"/api/graduates/{other['id']}", auth=admin).status_code == 200
+    assert len(client.get("/api/graduates", auth=admin).json()) == 1
+    assert client.get(f"/api/graduates/{mine['id']}", auth=admin).status_code == 200
 
 
 def make_pdf(lines: list[str]) -> bytes:
@@ -483,3 +488,32 @@ def test_insights_endpoints(client):
     assert s["postings"] == 3
     assert client.get("/api/insights/skill?skill=nope").status_code == 404
     assert client.get("/api/insights/demand?column=bad").status_code == 400
+
+
+def test_public_visitors_keep_nothing_on_the_server(client, monkeypatch):
+    """Without sign-in on a public site, a plan and its runs are not written to the database."""
+    monkeypatch.delenv("SKILLUP_ADMIN_EMAIL", raising=False)
+    monkeypatch.setenv("SKILLUP_ADMIN_PASSWORD", "s3cret")
+    r = client.post("/api/graduates", json=GRAD)
+    assert r.status_code == 201 and r.json()["id"] is None and r.json()["stored"] is False
+    rec = client.post("/api/recommend", json={"skills": "python, sql", "technique": "enriched",
+                                              "top_n": 5, "families": [], "graduate_id": None})
+    assert rec.status_code == 200 and rec.json()["run_id"] is None and rec.json()["results"]
+    assert client.get("/api/graduates", auth=("admin", "s3cret")).json() == []
+
+
+def test_signed_in_student_and_admin_records_are_kept(client, monkeypatch):
+    monkeypatch.delenv("SKILLUP_ADMIN_EMAIL", raising=False)
+    monkeypatch.setenv("SKILLUP_ADMIN_PASSWORD", "s3cret")
+    assert login_as(client, monkeypatch, "aisyah").status_code == 200
+    g = client.post("/api/graduates", json=GRAD)
+    assert g.status_code == 201 and g.json()["id"] is not None
+    rec = client.post("/api/recommend", json={"skills": "python, sql", "technique": "enriched",
+                                              "top_n": 5, "families": [], "graduate_id": None})
+    assert rec.json()["run_id"] is not None
+    assert len(client.get("/api/graduates", auth=("admin", "s3cret")).json()) == 1
+    client.post("/api/auth/logout")
+    admin = {"Authorization": "Basic " + base64.b64encode(b"admin:s3cret").decode()}
+    rec2 = client.post("/api/recommend", headers=admin, json={"skills": "python", "technique": "enriched",
+                                                               "top_n": 5, "families": [], "graduate_id": None})
+    assert rec2.json()["run_id"] is not None

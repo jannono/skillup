@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Graduate records · SkillUp</title>
+  <title>Graduate records Â· SkillUp</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
   <link rel="stylesheet" href="/static/css/app.css?v=12">
 </head>
@@ -26,7 +26,7 @@
     </div>
   </main>
 </div>
-<script src="/static/js/common.js?v=11"></script>
+<script src="/static/js/common.js?v=12"></script>
 <script>
 let grads = [], selected = null;
 const $ = id => document.getElementById(id);
@@ -55,8 +55,8 @@ async function show(id) {
   const g = await api(`/api/graduates/${id}`);
   $("detail").innerHTML = `
     <div class="card-head"><div><h2>${esc(g.name)}</h2>
-      <div class="small muted">${esc(g.programme)}${g.institution ? " · " + esc(g.institution) : ""}
-        ${g.graduation_year ? " · class of " + g.graduation_year : ""}</div></div>
+      <div class="small muted">${esc(g.programme)}${g.institution ? " Â· " + esc(g.institution) : ""}
+        ${g.graduation_year ? " Â· class of " + g.graduation_year : ""}</div></div>
       <div class="actions" style="margin:0">
         <a class="btn primary small" href="/plan?graduate=${g.id}">Edit / run again</a>
         <button class="btn bad small" onclick="removeGraduate(${g.id})">Delete</button></div></div>
@@ -65,7 +65,7 @@ async function show(id) {
     <h3 style="margin-top:18px">Recommendation history (${g.history.length})</h3>
     ${g.history.length ? g.history.map(r => `
       <div class="result">
-        <div class="result-head"><b>Run #${r.id}</b><span class="small muted">${fmtDate(r.created_at)} · ${esc(r.technique)} · top ${r.top_n}</span></div>
+        <div class="result-head"><b>Run #${r.id}</b><span class="small muted">${fmtDate(r.created_at)} Â· ${esc(r.technique)} Â· top ${r.top_n}</span></div>
         <table style="margin-top:8px"><tbody>${r.results.slice(0, 5).map((x, i) => `<tr>
           <td class="muted">#${i + 1}</td><td>${esc(x.title)}<div class="small muted">${esc(x.onet_family)}</div></td>
           <td style="width:160px">${scoreBar(x.score)}</td></tr>`).join("") || '<tr><td class="muted">No matches</td></tr>'}</tbody></table>

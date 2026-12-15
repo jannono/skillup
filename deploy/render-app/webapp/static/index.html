@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard · SkillUp</title>
+  <title>Dashboard Â· SkillUp</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
   <link rel="stylesheet" href="/static/css/app.css?v=12">
 </head>
@@ -35,7 +35,7 @@
         <div class="chart-box"><canvas id="families"></canvas></div>
       </div>
       <div class="card">
-        <div class="card-head"><h2>Recently entered graduates</h2><a href="/graduates" class="small">All records →</a></div>
+        <div class="card-head"><h2>Recently entered graduates</h2><a href="/graduates" class="small">All records â†’</a></div>
         <div class="table-wrap" id="recent-grads"></div>
       </div>
       <div class="card">
@@ -46,7 +46,7 @@
   </main>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="/static/js/common.js?v=11"></script>
+<script src="/static/js/common.js?v=12"></script>
 <script>
 (async () => {
   const d = await api("/api/dashboard");
@@ -68,7 +68,7 @@
       "Counted from each graduate's latest recommendation run (top 10 missing skills per run).";
   } else {
     document.getElementById("gaps").parentElement.innerHTML =
-      '<div class="empty">No graduates yet. <a href="/plan">Make the first skill plan →</a></div>';
+      '<div class="empty">No graduates yet. <a href="/plan">Make the first skill plan â†’</a></div>';
   }
 
   if (d.programmes.length) {

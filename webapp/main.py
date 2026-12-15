@@ -95,6 +95,12 @@ def current_user(request: Request) -> dict | None:
     return db.get_user(uid) if uid else None
 
 
+def keeps_records(request: Request) -> bool:
+    """Signed-in students and the administrator keep their records on the server.
+    A public visitor (not signed in, not admin) keeps nothing there: the plan stays in their browser."""
+    return bool(request.state.admin) or current_user(request) is not None
+
+
 def public_user(user: dict | None) -> dict | None:
     return None if not user else {k: user[k] for k in ("id", "name", "email", "picture")}
 
@@ -348,9 +354,11 @@ def create_app() -> FastAPI:
         slim = [{k: r[k] for k in ("job_id", "title", "company", "onet_family", "score",
                                    "relevance", "matched_skills", "missing_skills")}
                 for r in out["results"]]
-        out["run_id"] = db.insert_recommendation(
-            body.graduate_id, body.technique, body.top_n,
-            ", ".join(parse_user_skills(body.skills)), slim, out["skill_gap"])
+        out["run_id"] = None
+        if body.graduate_id is not None or keeps_records(request):   # public visitors' runs are not kept
+            out["run_id"] = db.insert_recommendation(
+                body.graduate_id, body.technique, body.top_n,
+                ", ".join(parse_user_skills(body.skills)), slim, out["skill_gap"])
         return out
 
     @app.post("/api/cv/extract")
@@ -397,6 +405,8 @@ def create_app() -> FastAPI:
         data["skills"] = ", ".join(parse_user_skills(data["skills"]))
         if not data["skills"]:
             raise HTTPException(422, "enter at least one skill")
+        if not keeps_records(request):   # a public visitor: nothing is written to the server
+            return {"id": None, "stored": False, "access_key": None, "history": [], **data}
         user = current_user(request)
         if user:   # a signed-in student has one profile, tied to their account
             existing = db.get_profile_for_user(user["id"])

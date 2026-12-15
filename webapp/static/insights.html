@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Skill demand insights · SkillUp</title>
+  <title>Skill demand insights Â· SkillUp</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
   <link rel="stylesheet" href="/static/css/app.css?v=12">
 </head>
@@ -53,7 +53,7 @@
   </main>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="/static/js/common.js?v=11"></script>
+<script src="/static/js/common.js?v=12"></script>
 <script>
 const $ = id => document.getElementById(id);
 let lastDemand = null;
@@ -90,7 +90,7 @@ function renderHeatmap(rows) {
   $("heatmap").innerHTML = `<table class="heatmap"><thead><tr><th></th>${skills.map(s => `<th class="colh">${esc(s)}</th>`).join("")}</tr></thead>
     <tbody>${fams.map(f => `<tr><th class="rowh">${esc(f)}</th>${skills.map(s => {
       const v = val[`${f}|${s}`] || 0, a = v / max;
-      return `<td title="${esc(f)} · ${esc(s)}: ${pct(v)}" style="background:rgba(63,85,168,${(0.08 + a * 0.85).toFixed(2)});color:${a > .55 ? "#fff" : "inherit"}">${Math.round(v * 100)}</td>`;
+      return `<td title="${esc(f)} Â· ${esc(s)}: ${pct(v)}" style="background:rgba(63,85,168,${(0.08 + a * 0.85).toFixed(2)});color:${a > .55 ? "#fff" : "inherit"}">${Math.round(v * 100)}</td>`;
     }).join("")}</tr>`).join("")}</tbody></table>
     <p class="small muted">Cell value = % of that family's postings.</p>`;
 }

@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Job postings · SkillUp</title>
+  <title>Job postings Â· SkillUp</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
   <link rel="stylesheet" href="/static/css/app.css?v=12">
 </head>
@@ -50,7 +50,7 @@
     </div>
   </main>
 </div>
-<script src="/static/js/common.js?v=11"></script>
+<script src="/static/js/common.js?v=12"></script>
 <script>
 const $ = id => document.getElementById(id);
 const PAGE = 25;
@@ -84,15 +84,15 @@ async function load() {
   const d = await api(`/api/jobs?${qs({ search: $("search").value, source: $("source").value, limit: PAGE, offset })}`);
   $("total").textContent = `(${d.total.toLocaleString()})`;
   $("list").innerHTML = d.items.length ? `<table><thead><tr><th>Title</th><th>Family</th><th>Skills</th><th></th></tr></thead>
-    <tbody>${d.items.map(j => `<tr><td>${esc(j.title)}<div class="small muted">${esc(j.company)} ${j.location ? "· " + esc(j.location) : ""}</div>
+    <tbody>${d.items.map(j => `<tr><td>${esc(j.title)}<div class="small muted">${esc(j.company)} ${j.location ? "Â· " + esc(j.location) : ""}</div>
       ${j.source === "admin" ? '<span class="badge admin">added by admin</span>' : ""}</td>
       <td class="small">${esc(j.onet_family)}</td>
       <td>${chips(splitSkills(j.skills_enriched).slice(0, 8))}</td>
       <td>${j.source === "admin" ? `<button class="btn bad small" data-delete="${j.id}" data-title="${esc(j.title)}">Delete</button>` : ""}</td></tr>`).join("")}
     </tbody></table>` : '<div class="empty">No postings match.</div>';
-  $("pager").innerHTML = `<button class="btn small" ${offset ? "" : "disabled"} onclick="page(-1)">← Previous</button>
-    <span class="small muted" style="align-self:center">${d.total ? offset + 1 : 0}–${Math.min(offset + PAGE, d.total)} of ${d.total}</span>
-    <button class="btn small" ${offset + PAGE < d.total ? "" : "disabled"} onclick="page(1)">Next →</button>`;
+  $("pager").innerHTML = `<button class="btn small" ${offset ? "" : "disabled"} onclick="page(-1)">â† Previous</button>
+    <span class="small muted" style="align-self:center">${d.total ? offset + 1 : 0}â€“${Math.min(offset + PAGE, d.total)} of ${d.total}</span>
+    <button class="btn small" ${offset + PAGE < d.total ? "" : "disabled"} onclick="page(1)">Next â†’</button>`;
 }
 function page(dir) { offset = Math.max(0, offset + dir * PAGE); load(); }
 

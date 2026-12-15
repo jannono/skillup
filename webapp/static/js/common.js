@@ -82,8 +82,7 @@ function renderNav() {
       <div class="nav-group">${g.group}</div>
       ${g.items.map(i => `<a href="${i.href}" class="${i.href === here ? "active" : ""}">
         <span class="ico">${i.ico}</span>${i.label}</a>`).join("")}`).join("")}
-    </nav>
-    <p class="small muted" style="margin:24px 8px 0">${PROXY_NOTE}</p>`;
+    </nav>`;
   const main = document.querySelector(".main");
   const btn = document.createElement("button");
   btn.className = "btn menu-btn";

@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Get recommendations · SkillUp</title>
+  <title>Get recommendations Â· SkillUp</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
   <link rel="stylesheet" href="/static/css/app.css?v=12">
 </head>
@@ -67,7 +67,7 @@
   </main>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="/static/js/common.js?v=11"></script>
+<script src="/static/js/common.js?v=12"></script>
 <script>
 let skillBox, graduateId = null;
 const $ = id => document.getElementById(id);
@@ -77,7 +77,7 @@ const $ = id => document.getElementById(id);
   skillBox = chipInput($("skills"), { suggestions: meta.popular_skills });
   $("technique").innerHTML = meta.techniques.map(t => `<option value="${t.name}">${esc(t.label)}</option>`).join("");
   $("family").innerHTML += meta.families.map(f => `<option>${esc(f)}</option>`).join("");
-  $("existing").innerHTML += grads.map(g => `<option value="${g.id}">${esc(g.name)} · ${esc(g.programme)}</option>`).join("");
+  $("existing").innerHTML += grads.map(g => `<option value="${g.id}">${esc(g.name)} Â· ${esc(g.programme)}</option>`).join("");
   $("programme-list").innerHTML = [...new Set(grads.map(g => g.programme).filter(Boolean))]
     .map(p => `<option value="${esc(p)}">`).join("");
   const pre = new URLSearchParams(location.search).get("graduate");
@@ -114,7 +114,7 @@ $("form").onsubmit = async e => {
     : await api("/api/graduates", { method: "POST", body: p });
   if (!graduateId) {
     graduateId = g.id;
-    $("existing").innerHTML += `<option value="${g.id}">${esc(g.name)} · ${esc(g.programme)}</option>`;
+    $("existing").innerHTML += `<option value="${g.id}">${esc(g.name)} Â· ${esc(g.programme)}</option>`;
     $("existing").value = g.id;
     $("save").textContent = "Update profile & recommend";
   }
@@ -152,12 +152,12 @@ async function run(skills, gid) {
          { color: PALETTE[2], format: v => `${v} jobs` });
   }
   $("results-card").innerHTML = `<div class="card-head"><h2>Top ${out.results.length} recommended jobs</h2>
-      <span class="small muted">Run #${out.run_id}${gid ? " · saved to graduate record" : " · guest"}</span></div>
+      <span class="small muted">Run #${out.run_id}${gid ? " Â· saved to graduate record" : " Â· guest"}</span></div>
     ${out.results.map(r => `
       <div class="result">
         <div class="result-head">
           <div><span class="rank">#${r.rank}</span><span class="result-title">${esc(r.title)}</span>
-            <div class="small muted">${esc(r.company)} · ${esc(r.location)} · ${esc(r.onet_occupation || r.onet_family)}</div></div>
+            <div class="small muted">${esc(r.company)} Â· ${esc(r.location)} Â· ${esc(r.onet_occupation || r.onet_family)}</div></div>
           <span class="badge ${bandClass(r.relevance)}">${esc(r.relevance)}</span>
         </div>
         <div style="margin:8px 0">${scoreBar(r.score)}</div>
@@ -175,7 +175,7 @@ async function run(skills, gid) {
           <p class="small muted">Contributions sum to ${r.contributions.reduce((a, c) => a + c.contribution, 0).toFixed(4)},
             the similarity score.</p>
         </details>
-        ${r.url ? `<p class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener">View original posting ↗</a></p>` : ""}
+        ${r.url ? `<p class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener">View original posting â†—</a></p>` : ""}
       </div>`).join("")}`;
 }
 </script>
